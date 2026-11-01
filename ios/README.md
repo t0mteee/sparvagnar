@@ -34,11 +34,13 @@ xcodebuild -project Trafiken.xcodeproj -scheme Trafiken \
 
 - `Modell.swift`: serverns JSON och dagens tidtabell färdig att räkna med.
 - `Lage.swift`: var en tur är vid en viss tid, samma räkning som sidan.
-- `AppModell.swift`: område, klocka, realtid, kartans utsnitt, val och min position.
+- `AppModell.swift`: område, klocka, realtid, kartans utsnitt, val, Åk med och min position.
 - `KartVy.swift`: kartan och vagnarna, ritade med SwiftUI Canvas.
 - `Vyer.swift`: appen, panelerna och kortet med vagn eller avgångar.
 - `Tema.swift`: dag och natt, och linjeskylten.
 - `Resa.swift`: reseplaneringen, med kortet, förslagen och resan på kartan.
+- `Filter.swift`: vilka slags fordon och linjer som syns, och menyn med områdena.
+- `Ljud.swift`: spårvagnsklockan och tutan när man åker med, samma ljud som sidan.
 
 ## Min position
 

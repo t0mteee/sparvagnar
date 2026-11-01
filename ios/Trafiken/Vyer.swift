@@ -122,7 +122,7 @@ private struct Knappar: View {
     var body: some View {
         VStack(spacing: 8) {
             knapp("point.topleft.down.to.point.bottomright.curvepath.fill", "Planera en resa") { resplan.oppna(app) }
-            knapp("house", "Tillbaka till mitten") { app.hem() }
+            knapp("house", "Tillbaka till mitten") { app.folj = nil; app.hem() }
             knapp("location.fill", "Min position") { app.hittaMig() }
             FilterKnapp()
             knapp(app.natt ? "sun.max" : "moon", app.natt ? "Byt till dag" : "Byt till natt") { app.natt.toggle() }
@@ -307,13 +307,15 @@ private struct VagnKort: View {
                     Text("mot \(vi.mot)").font(.title3.weight(.semibold))
                     // Vad det är, om skylten inte redan säger det ("Öresund" är ett Öresundståg).
                     let typ = vi.linje.map(app.typnamn).flatMap { $0 == vi.linje?.namn ? nil : $0 }
-                    Text([typ, vi.live ? "Live från Västtrafik" : "Enligt tidtabellen"].compactMap { $0 }.joined(separator: " · "))
+                    let kalla = app.folj == id ? "Du åker med" : vi.live ? "Live från Västtrafik" : "Enligt tidtabellen"
+                    Text([typ, kalla].compactMap { $0 }.joined(separator: " · "))
                         .font(.footnote)
-                        .foregroundStyle(tema.muted)
+                        .foregroundStyle(app.folj == id ? tema.signal : tema.muted)
                 }
             }
             .padding(.trailing, 36)
             if let tur = vi.tur {
+                AkMedKnapp(id: id, typ: vi.linje?.typ ?? dag.linjer[tur.linje].typ)
                 let lg = dag.lage(tur, min(tur.slut, max(tur.start, t - vi.f)))
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 6) {
                     if vi.live {
@@ -345,6 +347,32 @@ private struct VagnKort: View {
         if abs(f) < 60 { return Text("I tid").bold().foregroundColor(tema.live) }
         return f > 0 ? Text("\(Int((f / 60).rounded())) min sen").bold().foregroundColor(tema.signal)
             : Text("\(Int((-f / 60).rounded())) min tidig").bold().foregroundColor(tema.live)
+    }
+}
+
+/// Åk med: kartan följer vagnen och klockan ringer när den lämnar en hållplats.
+private struct AkMedKnapp: View {
+    @Environment(AppModell.self) private var app
+    let id: String
+    let typ: Fordonstyp
+
+    var body: some View {
+        let tema = app.tema, med = app.folj == id
+        let ikon = switch typ {
+        case .sparvagn: "tram.fill"
+        case .buss: "bus.fill"
+        case .tag: "train.side.front.car"
+        case .bat: "ferry.fill"
+        }
+        Button { app.akMed(med ? nil : id) } label: {
+            Label(med ? "Sluta åka med" : "Åk med", systemImage: med ? "stop.fill" : ikon)
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(med ? tema.text : tema.bg)
+                .background(med ? tema.knapp : tema.signal, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(med ? tema.rule : .clear))
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -30,23 +30,24 @@ struct KartVy: View {
         DragGesture(minimumDistance: 3)
             .onChanged { v in
                 guard zoomarFran == nil else { return }
-                if drarFran == nil { drarFran = app.vy; app.avbrytFlygning() }
+                if drarFran == nil { drarFran = app.vy; app.avbrytFlygning(); app.pekar = true }
                 guard let s = drarFran else { return }
                 app.vy = Vy(x: s.x - v.translation.width / s.k, y: s.y - v.translation.height / s.k, k: s.k)
             }
-            .onEnded { _ in drarFran = nil }
+            .onEnded { _ in drarFran = nil; app.pekar = false }
     }
 
     private var zoom: some Gesture {
         MagnifyGesture()
             .onChanged { v in
-                if zoomarFran == nil { zoomarFran = app.vy; app.avbrytFlygning() }
+                if zoomarFran == nil { zoomarFran = app.vy; app.avbrytFlygning(); app.pekar = true }
                 guard let s = zoomarFran else { return }
                 app.vy = app.zooma(v.magnification, kring: v.startLocation, fran: s)
             }
             .onEnded { _ in
                 zoomarFran = nil
                 drarFran = nil
+                app.pekar = false
             }
     }
 }
@@ -219,8 +220,9 @@ private struct Fordonslager: View {
 }
 
 /// Fordonens form: antal moduler, längd (minst min punkter, annars skala gånger
-/// zoomen) och hur runda fronten och bakdelen är. Som sidans FORM.
-private struct Form {
+/// zoomen) och hur runda fronten och bakdelen är. Som sidans FORM. Tryck i
+/// AppModell använder den också, för att träffa hela fordonet.
+struct Form {
     let moduler: Int
     let min: Double
     let skala: Double

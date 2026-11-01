@@ -69,7 +69,14 @@ final class AppModell {
     var natt: Bool { didSet { UserDefaults.standard.set(natt, forKey: "natt") } }
     var vy = Vy()
     var storlek: CGSize = .zero
-    var valt: Valt?
+    /// Det som visas i kortet. Väljs något annat än vagnen man åker med slutar man åka med.
+    var valt: Valt? {
+        didSet { if case .vagn(let id) = valt, id == folj {} else if folj != nil { folj = nil } }
+    }
+    /// Vagnen man åker med (dess id, som i valt): kartan följer den.
+    var folj: String? { didSet { if folj != oldValue { borjaFolja() } } }
+    /// Fingret drar eller nyper i kartan; då följer kartan inte vagnen.
+    var pekar = false
     /// Kortet uppdraget: så högt innehållet behöver, och reseplaneringen över hela skärmen.
     var kortStort = false
     var markerad: String?
@@ -95,6 +102,8 @@ final class AppModell {
     @ObservationIgnored var synliga: [Fordon] = []
     @ObservationIgnored var antalUte = 0
     @ObservationIgnored private var flygning: Task<Void, Never>?
+    @ObservationIgnored private var flygerTill = Date.distantPast
+    @ObservationIgnored private var foljning: Task<Void, Never>?
     @ObservationIgnored private var vantandePosition: CLLocation?
     @ObservationIgnored private var plats = Plats()
     @ObservationIgnored private var doldSedan: Date?
@@ -280,6 +289,7 @@ final class AppModell {
 
     func animera(till mal: Vy) {
         flygning?.cancel()
+        flygerTill = Date().addingTimeInterval(0.6)
         let start = vy, t0 = Date(), w = storlek.width, h = storlek.height
         flygning = Task { @MainActor in
             while !Task.isCancelled {
@@ -294,7 +304,63 @@ final class AppModell {
         }
     }
 
-    func avbrytFlygning() { flygning?.cancel() }
+    func avbrytFlygning() {
+        flygning?.cancel()
+        flygerTill = .distantPast
+    }
+
+    // MARK: Åk med
+
+    /// Var vagnen med id är vid tiden t: en tur ur tidtabellen ("t" och dess
+    /// nummer) eller en vagn från realtiden.
+    func lage(av id: String, t: Double) -> Lage? {
+        guard let dag else { return nil }
+        if id.hasPrefix("t"), let i = Int(id.dropFirst()), i < dag.turer.count { return dag.lage(dag.turer[i], t) }
+        guard let v = live[id], v.tur >= 0, v.tur < dag.turer.count else { return nil }
+        let tur = dag.turer[v.tur]
+        return dag.lage(tur, min(tur.slut, max(tur.start, t - v.fVisad)))
+    }
+
+    /// Åk med vagnen (eller sluta, med nil): kartan flyger dit och följer den sedan.
+    func akMed(_ id: String?) {
+        folj = id
+        guard let id, let lg = lage(av: id, t: nu()) else { return }
+        Ljud.signal(sparvagn: fordonstyp(id) == .sparvagn)
+        flygTill(CGRect(x: lg.xy.x - 60, y: lg.xy.y - 60, width: 120, height: 120), maxK: 2.2)
+    }
+
+    private func fordonstyp(_ id: String) -> Fordonstyp? {
+        guard let dag else { return nil }
+        guard let i = id.hasPrefix("t") ? Int(id.dropFirst()) : live[id]?.tur, i >= 0, i < dag.turer.count else { return nil }
+        return dag.linjer[dag.turer[i].linje].typ
+    }
+
+    /// Kartan glider efter vagnen, och klockan ringer när den lämnar en hållplats.
+    /// Vagnen hålls mitt i det som syns av kartan, ovanför kortet.
+    private func borjaFolja() {
+        foljning?.cancel()
+        guard let id = folj else { return }
+        let sparvagn = fordonstyp(id) == .sparvagn
+        foljning = Task { @MainActor in
+            var stod: Bool?
+            while !Task.isCancelled, folj == id {
+                if let lg = lage(av: id, t: nu()) {
+                    let star = lg.star != nil
+                    if stod == true && !star { Ljud.signal(sparvagn: sparvagn) }
+                    stod = star
+                    if !pekar && Date() > flygerTill && storlek.width > 0 {
+                        let w = storlek.width, h = storlek.height, bred = w >= 700, kort = valt != nil
+                        let mal = CGPoint(x: bred && kort ? (440 + w) / 2 : w / 2, y: kort && !bred ? h * 0.33 : h / 2)
+                        var ny = vy
+                        ny.x += (lg.xy.x - mal.x / vy.k - vy.x) * 0.06
+                        ny.y += (lg.xy.y - mal.y / vy.k - vy.y) * 0.06
+                        vy = ny
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 16_000_000)
+            }
+        }
+    }
 
     // MARK: Vagnarna
 
@@ -425,10 +491,10 @@ final class AppModell {
     func tryck(_ p: CGPoint) {
         var bast: Fordon?, bd = 26.0
         for f in synliga {
-            let s = skarm(f.xy), d = hypot(s.x - p.x, s.y - p.y)
+            let d = avstand(f, till: p)
             if d < bd { bd = d; bast = f }
         }
-        if let b = bast, bd < 14 { valt = .vagn(b.id); ovanKortet(p); return }
+        if let b = bast, bd < 16 { valt = .vagn(b.id); ovanKortet(p); return }
         if let namn = namnVid(p) { valt = .hallplats(namn); ovanKortet(p); return }
         if let b = bast { valt = .vagn(b.id); ovanKortet(p); return }
         if let dag {
@@ -440,6 +506,22 @@ final class AppModell {
             if let namn { valt = .hallplats(namn); ovanKortet(p); return }
         }
         valt = nil
+    }
+
+    /// Hur långt från punkten p på skärmen fordonet är. Inzoomat ritas det som ett
+    /// riktigt fordon bakom fronten, och ett tåg är långt, så då räknas hela kroppen.
+    private func avstand(_ f: Fordon, till p: CGPoint) -> Double {
+        let s = skarm(f.xy), front = hypot(s.x - p.x, s.y - p.y)
+        guard let dag, let tur = f.tur, let lg = f.lage, !f.los, f.linje >= 0, f.linje < dag.linjer.count else { return front }
+        let l = dag.linjer[f.linje]
+        guard vy.k >= 0.9 || markerad == l.namn else { return front }
+        let form = Form.av(l.typ), langd = max(form.min, form.skala * vy.k) / vy.k
+        var bast = front
+        for i in 1...8 {
+            let q = skarm(dag.bakom(tur, k: lg.k, s: lg.s, d: langd * Double(i) / 8))
+            bast = min(bast, hypot(q.x - p.x, q.y - p.y))
+        }
+        return bast
     }
 
     /// På en smal skärm täcker kortet nedre halvan; det man tryckt på där
@@ -461,7 +543,7 @@ final class AppModell {
 
     func valjLinje(_ namn: String) {
         markerad = markerad == namn ? nil : namn
-        if let m = markerad, let r = dag?.linjeRuta[m] { flygTill(r, maxK: 2.5) }
+        if let m = markerad, let r = dag?.linjeRuta[m] { folj = nil; flygTill(r, maxK: 2.5) }
     }
 
     // MARK: Min position
