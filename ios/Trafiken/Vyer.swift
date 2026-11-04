@@ -24,17 +24,19 @@ struct Huvudvy: View {
         let bred = yta.width >= 700, stor = bred && yta.height >= 700
         // Medan man söker en resa tar kortet hela skärmen, på en bred skärm hela vänsterkanten.
         let helskarm = app.valt == .resa && app.kortStort
+        // Uppdraget kort på en smal skärm får platsen som panelerna uppe tar.
+        let utanTopp = helskarm || (app.valt != nil && app.kortStort && !bred)
         ZStack(alignment: .top) {
             KartVy().ignoresSafeArea()
             VStack(spacing: 8) {
-                if !helskarm {
+                if !utanTopp {
                     HStack(alignment: .top) {
                         ToppPanel()
                         Spacer(minLength: 8)
                         Knappar()
                     }
                 }
-                if !helskarm, let m = app.meddelande ?? app.platsMeddelande {
+                if !utanTopp, let m = app.meddelande ?? app.platsMeddelande {
                     Text(m)
                         .font(.subheadline)
                         .foregroundStyle(app.tema.text)
@@ -50,14 +52,21 @@ struct Huvudvy: View {
                         .layoutPriority(1)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if (app.valt == nil || stor) && (app.visaTid || app.visaLinjer) { Docka() }
+                if app.valt == nil || stor {
+                    if app.visaFakta { FaktaRad() }
+                    if app.visaTid || app.visaLinjer { Docka() }
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { yta = $0 }
         }
         .animation(.snappy(duration: 0.3), value: app.valt)
-        .animation(.snappy(duration: 0.3), value: helskarm)
+        .animation(.snappy(duration: 0.3), value: utanTopp)
+        .overlay {
+            if app.start { Startsida().transition(.opacity) }
+        }
+        .animation(.snappy(duration: 0.25), value: app.start)
         .preferredColorScheme(app.natt ? .dark : .light)
         .task(id: app.omrade) { await app.ladda() }
         .task(id: app.omrade) { await app.liveLoop() }
@@ -118,15 +127,17 @@ private struct ToppPanel: View {
 private struct Knappar: View {
     @Environment(AppModell.self) private var app
     @Environment(Resplan.self) private var resplan
+    @State private var installningar = false
 
     var body: some View {
         VStack(spacing: 8) {
             knapp("point.topleft.down.to.point.bottomright.curvepath.fill", "Planera en resa") { resplan.oppna(app) }
-            knapp("house", "Tillbaka till mitten") { app.folj = nil; app.hem() }
+            knapp("house", "Till startsidan") { app.folj = nil; app.valt = nil; app.start = true }
             knapp("location.fill", "Min position") { app.hittaMig() }
             FilterKnapp()
-            knapp(app.natt ? "sun.max" : "moon", app.natt ? "Byt till dag" : "Byt till natt") { app.natt.toggle() }
+            knapp("gearshape", "Inställningar") { installningar = true }
         }
+        .sheet(isPresented: $installningar) { Installningar().environment(app) }
     }
 
     private func knapp(_ ikon: String, _ etikett: String, _ gor: @escaping () -> Void) -> some View {
@@ -219,11 +230,14 @@ private struct KortPanel: View {
 
     var body: some View {
         let tema = app.tema, stort = app.kortStort
+        // Drar man uppåt växer kortet med fingret, så långt innehållet räcker.
+        let bas = stort ? innehall : min(innehall, maxHojd)
+        let hojd = fyll ? .infinity : drag < 0 ? min(innehall, bas - drag) : bas
         VStack(spacing: 0) {
             Capsule()
                 .fill(tema.rule)
-                .frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 20)
+                .frame(width: 40, height: 5)
+                .frame(maxWidth: .infinity, minHeight: 26)
                 .contentShape(Rectangle())
                 .onTapGesture { withAnimation(.snappy) { app.kortStort.toggle() } }
                 .gesture(greppa)
@@ -235,7 +249,7 @@ private struct KortPanel: View {
             }
             .id(valt.id)
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: fyll ? .infinity : stort ? innehall : min(innehall, maxHojd))
+            .frame(maxHeight: hojd)
         }
         .overlay(alignment: .topTrailing) {
             Button { app.valt = nil } label: {
@@ -264,7 +278,7 @@ private struct KortPanel: View {
             .onEnded { v in
                 let dy = v.predictedEndTranslation.height
                 withAnimation(.snappy) {
-                    if dy < -60 { app.kortStort = true } else if dy > 80 { if app.kortStort { app.kortStort = false } else { app.valt = nil } }
+                    if dy < -40 { app.kortStort = true } else if dy > 80 { if app.kortStort { app.kortStort = false } else { app.valt = nil } }
                     drag = 0
                 }
             }

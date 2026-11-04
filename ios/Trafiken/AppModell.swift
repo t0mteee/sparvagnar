@@ -70,6 +70,10 @@ final class AppModell {
     /// Raden med linjer längst ner. Från början bara på iPad, där det finns plats.
     var visaLinjer: Bool { didSet { UserDefaults.standard.set(visaLinjer, forKey: "visaLinjer") } }
     /// Klockreglaget längst ner: spola, pausa, snabbare. Dolt tills man väljer det.
+    /// "Visste du?" längst ner, med fakta ur dagens tidtabell.
+    var visaFakta: Bool { didSet { UserDefaults.standard.set(visaFakta, forKey: "visaFakta") } }
+    /// Startsidan: planera en resa eller titta på kartan. Visas när appen startar.
+    var start = true
     var visaTid: Bool { didSet { UserDefaults.standard.set(visaTid, forKey: "visaTid"); if !visaTid && !foljer { tillLive() } } }
     var vy = Vy()
     var storlek: CGSize = .zero
@@ -116,6 +120,7 @@ final class AppModell {
         omrade = UserDefaults.standard.string(forKey: "omrade") ?? "goteborg"
         visaLinjer = UserDefaults.standard.object(forKey: "visaLinjer") as? Bool ?? (UIDevice.current.userInterfaceIdiom == .pad)
         visaTid = UserDefaults.standard.bool(forKey: "visaTid")
+        visaFakta = UserDefaults.standard.object(forKey: "visaFakta") as? Bool ?? true
         if UserDefaults.standard.object(forKey: "natt") != nil {
             natt = UserDefaults.standard.bool(forKey: "natt")
         } else {
@@ -183,7 +188,7 @@ final class AppModell {
                 meddelande = nil
                 if let p = vantandePosition {
                     vantandePosition = nil
-                    visaPosition(p)
+                    await hittad(p)
                 }
                 return
             } catch {
@@ -271,10 +276,16 @@ final class AppModell {
     func skarm(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - vy.x) * vy.k, y: (p.y - vy.y) * vy.k) }
 
     /// Tillbaka till områdets mitt, som när appen startar.
+    /// Kartan börjar så nära att hållplatsernas namn syns, kring hållplatsen
+    /// med flest avgångar.
     func hem(animerat: Bool = true) {
         guard let karta, storlek.width > 0 else { return }
-        let k = max(minK, min(storlek.width, storlek.height) / (karta.storlek.width * 0.5))
-        let m = karta.mitt
+        let storlekar = karta.namn.map(\.storlek).sorted()
+        let typisk = storlekar.isEmpty ? 0 : storlekar[storlekar.count / 2]
+        let k = typisk > 0 ? max(minK, min(minK * 40, 6.5 / typisk))
+            : max(minK, min(storlek.width, storlek.height) / (karta.storlek.width * 0.5))
+        let navet = dag?.avgangar.max { $0.value.count < $1.value.count }?.key
+        let m = dag?.stationer.first { $0.namn == navet }?.p ?? karta.mitt
         let mal = Vy(x: m.x - storlek.width / 2 / k, y: m.y - storlek.height / 2 / k, k: k)
         if animerat { animera(till: mal) } else { vy = mal }
     }
@@ -577,7 +588,7 @@ final class AppModell {
     /// Är man långt från alla hållplatser i området provas de andra områdena,
     /// och appen byter till det där man är.
     private func hittad(_ p: CLLocation) async {
-        guard let dag else { return }
+        guard let dag else { vantandePosition = p; return }
         let har = narmast(p, i: dag)
         if (har?.avstand ?? .infinity) > 3000 {
             for o in omraden where o.nyckel != omrade {

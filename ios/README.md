@@ -41,6 +41,8 @@ xcodebuild -project Trafiken.xcodeproj -scheme Trafiken \
 - `Resa.swift`: reseplaneringen, med kortet, förslagen och resan på kartan.
 - `Filter.swift`: vilka slags fordon och linjer som syns, och menyn med områdena.
 - `Ljud.swift`: spårvagnsklockan och tutan när man åker med, samma ljud som sidan.
+- `Start.swift`: startsidan (planera en resa eller livekartan, och var) och inställningarna.
+- `Fakta.swift`: Visste du?, fakta ur dagens tidtabell som på sidan.
 
 ## Min position
 
