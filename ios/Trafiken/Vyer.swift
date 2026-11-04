@@ -50,7 +50,7 @@ struct Huvudvy: View {
                         .layoutPriority(1)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if app.valt == nil || stor { Docka() }
+                if (app.valt == nil || stor) && (app.visaTid || app.visaLinjer) { Docka() }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -149,7 +149,7 @@ private struct Docka: View {
     var body: some View {
         let tema = app.tema
         VStack(spacing: 8) {
-            HStack(spacing: 6) {
+            if app.visaTid { HStack(spacing: 6) {
                 Button("Live") { app.tillLive() }
                     .buttonStyle(Dockknapp(aktiv: app.foljer, farg: tema.live, tema: tema))
                 Button { app.spelaPaus() } label: { Image(systemName: app.spelar ? "pause.fill" : "play.fill") }
@@ -163,8 +163,8 @@ private struct Docka: View {
                            in: 0...86399)
                         .tint(tema.signal)
                 }
-            }
-            if let dag = app.dag {
+            } }
+            if app.visaLinjer, let dag = app.dag {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 5) {
                         ForEach(dag.linjer.filter(app.filter.syns), id: \.namn) { l in

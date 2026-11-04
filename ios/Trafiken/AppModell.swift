@@ -67,6 +67,10 @@ final class AppModell {
     var karta: Karta?
     var meddelande: String? = "Laddar kartan"
     var natt: Bool { didSet { UserDefaults.standard.set(natt, forKey: "natt") } }
+    /// Raden med linjer längst ner. Från början bara på iPad, där det finns plats.
+    var visaLinjer: Bool { didSet { UserDefaults.standard.set(visaLinjer, forKey: "visaLinjer") } }
+    /// Klockreglaget längst ner: spola, pausa, snabbare. Dolt tills man väljer det.
+    var visaTid: Bool { didSet { UserDefaults.standard.set(visaTid, forKey: "visaTid"); if !visaTid && !foljer { tillLive() } } }
     var vy = Vy()
     var storlek: CGSize = .zero
     /// Det som visas i kortet. Väljs något annat än vagnen man åker med slutar man åka med.
@@ -110,6 +114,8 @@ final class AppModell {
 
     init() {
         omrade = UserDefaults.standard.string(forKey: "omrade") ?? "goteborg"
+        visaLinjer = UserDefaults.standard.object(forKey: "visaLinjer") as? Bool ?? (UIDevice.current.userInterfaceIdiom == .pad)
+        visaTid = UserDefaults.standard.bool(forKey: "visaTid")
         if UserDefaults.standard.object(forKey: "natt") != nil {
             natt = UserDefaults.standard.bool(forKey: "natt")
         } else {

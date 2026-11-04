@@ -125,6 +125,10 @@ struct FilterVy: View {
                         }
                         .font(.system(size: 17, weight: .semibold))
                         .padding(.top, 4)
+                        Text("Längst ner på kartan").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(tema.muted)
+                            .padding(.top, 8)
+                        Toggle("Linjerna att välja bland", isOn: Binding(get: { app.visaLinjer }, set: { app.visaLinjer = $0 }))
+                        Toggle("Klockan, för att spola i tiden", isOn: Binding(get: { app.visaTid }, set: { app.visaTid = $0 }))
                     }
                     .padding()
                 }
