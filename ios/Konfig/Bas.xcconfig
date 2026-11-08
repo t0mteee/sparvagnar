@@ -5,5 +5,6 @@
 SERVER_SCHEME = http
 SERVER_HOST = localhost:8125
 TRAFIKEN_BUNDLE_ID = se.exempel.trafiken
+TELEMETRYDECK_APP_ID =
 
 #include? "Lokal.xcconfig"

@@ -20,10 +20,12 @@ struct Startsida: View {
                 .padding(.bottom, 10)
 
                 stor("Planera en resa", "Vart vill du åka?", ikon: "point.topleft.down.to.point.bottomright.curvepath.fill") {
+                    Telemetri.signal("Start.planera")
                     app.start = false
                     resplan.oppna(app)
                 }
                 stor("Livekarta", "Se var alla är just nu", ikon: "map.fill", vald: valjOmrade) {
+                    if !valjOmrade { Telemetri.signal("Start.livekarta") }
                     withAnimation(.snappy) { valjOmrade.toggle() }
                 }
 

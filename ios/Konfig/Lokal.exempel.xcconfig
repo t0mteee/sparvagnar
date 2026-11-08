@@ -6,5 +6,7 @@ SERVER_SCHEME = https
 SERVER_HOST = trafiken.example.se
 // Ett eget bundle-id, gärna ditt domännamn baklänges.
 TRAFIKEN_BUNDLE_ID = se.example.trafiken
+// App-id från TelemetryDeck, för anonym statistik. Tomt: ingen statistik.
+TELEMETRYDECK_APP_ID =
 // Team-id från developer.apple.com, eller ditt Personal Team i Xcode.
 DEVELOPMENT_TEAM = ABCDE12345

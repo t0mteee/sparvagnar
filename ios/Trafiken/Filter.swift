@@ -118,6 +118,18 @@ struct FilterVy: View {
                                     .accessibilityLabel("Linje \(l.namn), \(pa ? "syns" : "gömd")")
                             }
                         }
+                        let vilande = dag.vilande.filter { !filter.typer.contains($0.typ) }
+                        if !vilande.isEmpty {
+                            Text("Kör inte idag").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(tema.muted)
+                            Rader(mellanrum: 6) {
+                                ForEach(vilande, id: \.namn) { l in
+                                    Bricka(linje: l, storlek: 18)
+                                        .grayscale(1)
+                                        .opacity(0.4)
+                                        .accessibilityLabel("Linje \(l.namn), kör inte idag")
+                                }
+                            }
+                        }
                         HStack {
                             Button("Visa alla") { filter.visaAlla() }
                             Spacer()

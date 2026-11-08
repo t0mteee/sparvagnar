@@ -12,6 +12,8 @@ struct DagJSON: Decodable {
     let storlek: [Double]
     let linjebredd: Double?
     let linjer: [LinjeJSON]
+    /// Linjer som kör andra dagar men inte idag.
+    let vilande: [LinjeJSON]?
     let namn: [String]
     let stationer: [[Double]]
     let hopp: [[Double]]
@@ -198,6 +200,8 @@ final class Dag {
     let storlek: CGSize
     let linjebredd: Double
     let linjer: [Linje]
+    /// Linjer som kör andra dagar men inte idag, som de som bara kör på vardagar.
+    let vilande: [Linje]
     let namn: [String]
     let vagar: [Vag]
     let turer: [Tur]
@@ -221,11 +225,13 @@ final class Dag {
     let hplLinjer: [String: Set<String>]
 
     init(_ j: DagJSON, omrade: String) {
-        let linjer = j.linjer.map { l in
+        let linje = { (l: LinjeJSON) -> Linje in
             let ljushet = Color.ljushet(hex: l.farg)
             return Linje(namn: l.namn, farg: Color(hex: l.farg), text: Color(hex: l.text),
                          typ: Fordonstyp(rawValue: l.typ ?? "") ?? .sparvagn, ljus: ljushet > 0.9, mork: ljushet < 0.25)
         }
+        let linjer = j.linjer.map(linje)
+        vilande = (j.vilande ?? []).map(linje)
         let vagar = j.hopp.map(Vag.init)
         let turer: [Tur] = j.turer.enumerated().map { index, t in
             var ank: [Double] = [], avg: [Double] = []

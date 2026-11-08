@@ -6,6 +6,8 @@
 	<string>$(SERVER_SCHEME)</string>
 	<key>ServerAdress</key>
 	<string>$(SERVER_HOST)</string>
+	<key>TelemetryDeckAppID</key>
+	<string>$(TELEMETRYDECK_APP_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAppTransportSecurity</key>

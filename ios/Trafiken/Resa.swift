@@ -291,6 +291,7 @@ final class Resplan {
 
     func sok() async {
         guard let fran, let till else { forslag = []; return }
+        Telemetri.signal("Resa.sokt", ["nar": "\(nar)"])
         hamtar = true
         fel = nil
         var fraga = ["fran": fran.id, "till": till.id]

@@ -62,27 +62,49 @@ struct Avgang: Identifiable {
 
 @MainActor @Observable
 final class AppModell {
-    var omrade: String { didSet { if omrade != oldValue { UserDefaults.standard.set(omrade, forKey: "omrade") } } }
+    var omrade: String {
+        didSet {
+            guard omrade != oldValue else { return }
+            UserDefaults.standard.set(omrade, forKey: "omrade")
+            Telemetri.signal("Omrade.valt", ["omrade": omrade])
+        }
+    }
     var dag: Dag?
     var karta: Karta?
     var meddelande: String? = "Laddar kartan"
-    var natt: Bool { didSet { UserDefaults.standard.set(natt, forKey: "natt") } }
+    var natt: Bool { didSet { UserDefaults.standard.set(natt, forKey: "natt"); Telemetri.signal("Installning.natt", ["pa": "\(natt)"]) } }
     /// Raden med linjer längst ner. Från början bara på iPad, där det finns plats.
-    var visaLinjer: Bool { didSet { UserDefaults.standard.set(visaLinjer, forKey: "visaLinjer") } }
+    var visaLinjer: Bool { didSet { UserDefaults.standard.set(visaLinjer, forKey: "visaLinjer"); Telemetri.signal("Installning.linjer", ["pa": "\(visaLinjer)"]) } }
     /// Klockreglaget längst ner: spola, pausa, snabbare. Dolt tills man väljer det.
     /// "Visste du?" längst ner, med fakta ur dagens tidtabell.
-    var visaFakta: Bool { didSet { UserDefaults.standard.set(visaFakta, forKey: "visaFakta") } }
+    var visaFakta: Bool { didSet { UserDefaults.standard.set(visaFakta, forKey: "visaFakta"); Telemetri.signal("Installning.fakta", ["pa": "\(visaFakta)"]) } }
     /// Startsidan: planera en resa eller titta på kartan. Visas när appen startar.
-    var start = true
-    var visaTid: Bool { didSet { UserDefaults.standard.set(visaTid, forKey: "visaTid"); if !visaTid && !foljer { tillLive() } } }
+    /// Startargumentet -utanStart YES hoppar över den, för skärmbilder.
+    var start = !UserDefaults.standard.bool(forKey: "utanStart")
+    var visaTid: Bool { didSet { UserDefaults.standard.set(visaTid, forKey: "visaTid"); Telemetri.signal("Installning.tid", ["pa": "\(visaTid)"]); if !visaTid && !foljer { tillLive() } } }
     var vy = Vy()
     var storlek: CGSize = .zero
     /// Det som visas i kortet. Väljs något annat än vagnen man åker med slutar man åka med.
     var valt: Valt? {
-        didSet { if case .vagn(let id) = valt, id == folj {} else if folj != nil { folj = nil } }
+        didSet {
+            if case .vagn(let id) = valt, id == folj {} else if folj != nil { folj = nil }
+            guard valt != oldValue else { return }
+            switch valt {
+            case .vagn: Telemetri.signal("Vagn.vald", ["omrade": omrade])
+            case .hallplats: Telemetri.signal("Hallplats.vald", ["omrade": omrade])
+            case .resa: Telemetri.signal("Resa.oppnad")
+            case nil: break
+            }
+        }
     }
     /// Vagnen man åker med (dess id, som i valt): kartan följer den.
-    var folj: String? { didSet { if folj != oldValue { borjaFolja() } } }
+    var folj: String? {
+        didSet {
+            guard folj != oldValue else { return }
+            borjaFolja()
+            if folj != nil { Telemetri.signal("AkMed.startad", ["omrade": omrade]) }
+        }
+    }
     /// Fingret drar eller nyper i kartan; då följer kartan inte vagnen.
     var pekar = false
     /// Kortet uppdraget: så högt innehållet behöver, och reseplaneringen över hela skärmen.
@@ -186,6 +208,10 @@ final class AppModell {
                 rakaTysta()
                 hem(animerat: false)
                 meddelande = nil
+                // Startargumentet -oppnaHallplats <namn> öppnar en hållplats, för skärmbilder.
+                if let h = UserDefaults.standard.string(forKey: "oppnaHallplats"), dag?.stannar.contains(h) == true {
+                    valt = .hallplats(h)
+                }
                 if let p = vantandePosition {
                     vantandePosition = nil
                     await hittad(p)
@@ -565,7 +591,17 @@ final class AppModell {
 
     // MARK: Min position
 
+    /// Ett meddelande överst som försvinner av sig självt efter några sekunder.
+    func tillfalligt(_ text: String) {
+        platsMeddelande = text
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if platsMeddelande == text { platsMeddelande = nil }
+        }
+    }
+
     func hittaMig() {
+        Telemetri.signal("Plats.hitta")
         platsMeddelande = "Letar efter dig"
         plats.hamta { [weak self] svar in
             Task { @MainActor in

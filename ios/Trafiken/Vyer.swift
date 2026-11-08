@@ -5,6 +5,8 @@ struct TrafikenApp: App {
     @State private var app = AppModell()
     @State private var resplan = Resplan()
 
+    init() { Telemetri.starta() }
+
     var body: some Scene {
         WindowGroup {
             Huvudvy().environment(app).environment(resplan)
@@ -187,6 +189,16 @@ private struct Docka: View {
                                     }
                                 }
                                 .accessibilityLabel("Linje \(l.namn)")
+                        }
+                        let vilande = dag.vilande.filter(app.filter.syns)
+                        if !vilande.isEmpty {
+                            Rectangle().fill(tema.rule).frame(width: 1, height: 22).padding(.horizontal, 3)
+                            ForEach(vilande, id: \.namn) { l in
+                                Button { app.tillfalligt("Linje \(l.namn) kör inte idag.") } label: { Bricka(linje: l, storlek: 18) }
+                                    .grayscale(1)
+                                    .opacity(0.4)
+                                    .accessibilityLabel("Linje \(l.namn), kör inte idag")
+                            }
                         }
                     }
                     .padding(3)
