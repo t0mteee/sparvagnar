@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 # Höjs när bygg_dag ändras, så att servern inte använder en gammal dagsfil.
-VERSION = 3
+VERSION = 4
 SPARVAGN = {"0"} | {str(t) for t in range(900, 907)}
 BUSS = {"3"} | {str(t) for t in range(700, 717)}
 TAG = {"2"} | {str(t) for t in range(100, 118)}
@@ -86,8 +86,10 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     syns, men "inne" säger vilka som ligger inom rutan. bara(linjenamn, typ)
     väljer linjer, när området inte ska ha alla av sina slag.
 
-    Returnerar {"dag", "version", "turer", "former", "stationer", "typer"} där varje tur är
+    Returnerar {"dag", "version", "turer", "former", "stationer", "typer", "vilande"} där varje tur är
     {"linje", "mot", "skylt", "form", "stopp": [(namn, ankomst, avgång, avstånd)], "inne": [bool]}.
+    vilande är linjerna som stannar i området någon av de kommande sju dagarna
+    men inte idag, som linjer som bara kör på vardagar, med sina slag.
     """
     z = zipfile.ZipFile(zip_path)
     feed = next(_rader(z, "feed_info.txt"), {}) if "feed_info.txt" in z.namelist() else {}
@@ -99,13 +101,16 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
 
     # En tur kan gå båda dagarna (samma service_id måndag–fredag). Då tas den med
     # två gånger: dagens, och gårdagens förskjuten ett dygn bakåt.
-    turer = {}
+    turer, veckans = {}, {}
+    veckan = set().union(*(_tjanster(z, dag + timedelta(days=n)) for n in range(1, 8)))
     for r in _rader(z, "trips.txt"):
         if r["route_id"] not in linje:
             continue
         forskj = ([0] if r["service_id"] in idag else []) + ([-86400] if r["service_id"] in igar else [])
         if forskj:
             turer[r["trip_id"]] = (linje[r["route_id"]], r["shape_id"], forskj)
+        elif r["service_id"] in veckan:
+            veckans[r["trip_id"]] = linje[r["route_id"]]
 
     stopp = {r["stop_id"]: r for r in _rader(z, "stops.txt")}
 
@@ -119,10 +124,13 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
 
     # stop_times är grupperad per tur. Turer som inte stannar inom rutan släpps
     # direkt, så att inte alla regionens bussar hålls i minnet.
-    anrop, forra = defaultdict(list), None
+    anrop, forra, andra_dagar = defaultdict(list), None, set()
     for r in _rader(z, "stop_times.txt"):
         tur = r["trip_id"]
         if tur not in turer:
+            l = veckans.get(tur)
+            if l and l not in andra_dagar and inom(r["stop_id"]):
+                andra_dagar.add(l)
             continue
         if tur != forra:
             if forra and not any(a[6] for a in anrop[forra]):
@@ -177,8 +185,10 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
             if x[6]:
                 s = stopp[x[7]]
                 stationer[x[1]] = meter(float(s["stop_lat"]), float(s["stop_lon"]))
+    korda = {t["linje"] for t in resultat}
     return {"dag": dag.isoformat(), "version": feed.get("feed_version", ""), "turer": resultat,
-            "former": former, "stationer": stationer, "typer": typ}
+            "former": former, "stationer": stationer, "typer": typ,
+            "vilande": sorted(andra_dagar - korda, key=lambda s: (not s.isdigit(), s.zfill(3)))}
 
 
 def klientdata(dag, layout):
@@ -230,6 +240,10 @@ def klientdata(dag, layout):
         "linjer": [{"namn": l, "farg": farger.get(l, {}).get("farg", "#8a97a6"),
                     "text": farger.get(l, {}).get("text", "#0b1016"),
                     "typ": dag.get("typer", {}).get(l, "sparvagn")} for l in linjer],
+        # Linjer som kör andra dagar men inte idag. De syns gråa i linjeraden.
+        "vilande": [{"namn": l, "farg": farger.get(l, {}).get("farg", "#8a97a6"),
+                     "text": farger.get(l, {}).get("text", "#0b1016"),
+                     "typ": dag.get("typer", {}).get(l, "sparvagn")} for l in dag.get("vilande", [])],
         "namn": namn,
         "stationer": [[namn_idx[n], x, y] for n, x, y in layout["stationer"]],
         "hopp": hopp,

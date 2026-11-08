@@ -161,6 +161,9 @@ a { color: var(--signal); }
 }
 .chip[aria-pressed="true"] { outline: 3px solid var(--signal); outline-offset: 1px; }
 .chip.dimmad { opacity: 0.35; }
+/* Linjer som kör andra dagar men inte idag. */
+.chip.vilande, .filter-linjer .chip.vilande { filter: grayscale(1); opacity: 0.4; text-decoration: none; outline: none; }
+.chip.vilande.forst { margin-left: 10px; }
 /* Högst två rader, och alltid lika hög så att dockan inte hoppar när texten byts. */
 .fakta {
   margin: 0; font-size: 15px; line-height: 1.3; color: var(--muted); cursor: pointer; min-height: 2.6em;
@@ -527,9 +530,9 @@ a { color: var(--signal); }
     }
   }
 
-  let D, hopp, turer, linjer, stationer, stationTurer, linjeRuta, fakta = [], tysta = [];
+  let D, hopp, turer, linjer, vilande = [], stationer, stationTurer, linjeRuta, fakta = [], tysta = [];
   function lasIn(d) {
-    D = d; linjer = d.linjer;
+    D = d; linjer = d.linjer; vilande = d.vilande || [];
     satOmrade();
     hopp = d.hopp.map(p => {
       const n = p.length / 2, acc = new Float64Array(n);
@@ -590,7 +593,7 @@ a { color: var(--signal); }
   // på en linje som inte finns i områdets tidtabell) syns bara när inget är
   // gömt, eftersom man inte vet vad den är för slags fordon.
   function syns(namn) {
-    const l = linjer.find(x => x.namn === namn);
+    const l = linjer.find(x => x.namn === namn) || vilande.find(x => x.namn === namn);
     if (!l) return !filt.typer.size && !filt.linjer.size;
     return !filt.linjer.has(namn) && !filt.typer.has(l.typ || "sparvagn");
   }
@@ -640,6 +643,20 @@ a { color: var(--signal); }
       b.onclick = () => { if (filt.linjer.has(l.namn)) filt.linjer.delete(l.namn); else filt.linjer.add(l.namn); sparaFilter(); tillampaFilter(); };
       lista_.appendChild(b);
     }
+    vilande.filter(l => !filt.typer.has(l.typ || "sparvagn")).forEach((l, i) => lista_.appendChild(vilandeChip(l, i)));
+  }
+  // En grå linje som kör andra dagar men inte idag. Ett tryck säger det.
+  function vilandeChip(l, i) {
+    const b = document.createElement("button");
+    b.className = "chip vilande" + (i ? "" : " forst"); b.textContent = l.namn;
+    b.style.background = l.farg; b.style.color = l.text;
+    b.setAttribute("aria-label", `Linje ${l.namn}, kör inte idag`);
+    b.onclick = () => {
+      if (uppdrag || markerad) return;
+      $("fakta").className = "fakta"; $("fakta").dataset.html = "";
+      $("fakta").innerHTML = `<span class="etikett">Linje ${esc(l.namn)}</span>kör inte idag, bara vissa dagar.`;
+    };
+    return b;
   }
   $("filter").onclick = () => { $("filter-ruta").hidden = !$("filter-ruta").hidden; $("meny").hidden = true; };
   $("filter-stang").onclick = () => { $("filter-ruta").hidden = true; };
@@ -846,6 +863,7 @@ a { color: var(--signal); }
       };
       linjeRad.appendChild(b);
     });
+    vilande.forEach((l, i) => linjeRad.appendChild(vilandeChip(l, i)));
     markera();
   }
   // Ändhållplatser och antal hållplatser per linje, ur dagens turer.
@@ -870,7 +888,7 @@ a { color: var(--signal); }
   }
   function markera() {
     if (markerad) visaLinjeInfo(); else if (!uppdrag) { $("fakta").dataset.html = ""; nastaFakta(); }
-    [...linjeRad.children].forEach(b => {
+    [...linjeRad.querySelectorAll(".chip:not(.vilande)")].forEach(b => {
       b.setAttribute("aria-pressed", String(markerad === b.textContent));
       b.classList.toggle("dimmad", markerad !== null && markerad !== b.textContent);
     });
