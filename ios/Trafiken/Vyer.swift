@@ -60,8 +60,8 @@ struct Huvudvy: View {
                 if let v = app.valt {
                     let andel: Double = {
                         if stor { return 0.50 }
-                        if app.folj != nil { return 0.24 }
-                        if case .vagn = v { return 0.29 }
+                        if app.folj != nil { return 0.27 }
+                        if case .vagn = v { return 0.31 }
                         return 0.42
                     }()
                     KortPanel(valt: v, maxHojd: bred && !stor ? yta.height : yta.height * andel, fyll: helskarm)
@@ -364,13 +364,20 @@ private struct KortPanel: View {
                 }
                 .padding(.trailing, 10)
             }
-            ScrollView {
-                Kort(valt: valt)
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { innehall = $0 }
+            if case .vagn(let id) = valt {
+                LiveKort { t in VagnKort(id: id, t: t) }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+                    .frame(maxWidth: .infinity, maxHeight: fyll ? .infinity : (drag < 0 ? maxHojd - drag : maxHojd), alignment: .topLeading)
+            } else {
+                ScrollView {
+                    Kort(valt: valt)
+                        .onGeometryChange(for: Double.self) { $0.size.height } action: { innehall = $0 }
+                }
+                .id(valt.id)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: hojd)
             }
-            .id(valt.id)
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: hojd)
         }
         // Kartan ska inte lysa igenom kortet.
         .background(tema.panel, in: RoundedRectangle(cornerRadius: 16))
@@ -632,76 +639,71 @@ private struct VagnKort: View {
         if let vi = app.vagnInfo(id), let dag = app.dag {
             let typ = vi.linje?.typ ?? vi.tur.map { dag.linjer[$0.linje].typ }
             let utanfor = vi.tur.flatMap { app.nastaUtanfor($0, t: t, f: vi.f) }
-            HStack(alignment: .center, spacing: 10) {
-                if let l = vi.linje { Bricka(linje: l, storlek: 22) }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(vi.mot)
-                        .font(.title3.weight(.semibold))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
-                    let typText = vi.linje.map(app.typnamn).flatMap { $0 == vi.linje?.namn ? nil : $0 }
-                    let kalla = app.folj == id ? "Du åker med" : vi.live ? "Live" : "Tidtabell"
-                    Text([typText, kalla].compactMap { $0 }.joined(separator: " · "))
-                        .font(.footnote)
-                        .foregroundStyle(app.folj == id ? tema.signal : tema.muted)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 8) {
+                    if let l = vi.linje { Bricka(linje: l, storlek: 19) }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(vi.mot)
+                            .font(.headline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                        HStack(spacing: 5) {
+                            if app.folj == id {
+                                Text("Åker med").bold().foregroundStyle(tema.signal)
+                                Text("·").foregroundStyle(tema.muted)
+                            }
+                            if vi.live {
+                                forsening(vi.f, tema)
+                                if vi.tur != nil { Text("·").foregroundStyle(tema.muted) }
+                            }
+                            if let tur = vi.tur {
+                                Text("Framme \(Tid.klocka(tur.slut + vi.f))").foregroundStyle(tema.muted)
+                            }
+                        }
+                        .font(.caption)
                         .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    if vi.tur != nil {
+                        AkMedKnapp(id: id, typ: typ ?? .sparvagn)
+                    }
                 }
-                Spacer(minLength: 4)
-                if vi.tur != nil {
-                    AkMedKnapp(id: id, typ: typ ?? .sparvagn)
-                }
-            }
-            if let tur = vi.tur {
-                if let nastaOmrade = vidareOmraden.first {
-                    Button {
-                        app.bytaOchFolj(till: nastaOmrade.nyckel, vagnId: id, akMed: app.folj == id)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "map.fill").foregroundStyle(tema.signal)
-                            Text("Fortsätt se i \(nastaOmrade.namn)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(tema.text)
-                            Spacer()
-                            Image(systemName: "arrow.right").font(.caption.weight(.bold)).foregroundStyle(tema.muted)
+                if let tur = vi.tur {
+                    if let nastaOmrade = vidareOmraden.first {
+                        Button {
+                            app.bytaOchFolj(till: nastaOmrade.nyckel, vagnId: id, akMed: app.folj == id)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "map.fill").foregroundStyle(tema.signal)
+                                Text("Fortsätt se i \(nastaOmrade.namn)")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(tema.text)
+                                Spacer()
+                                Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(tema.muted)
+                            }
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 34)
+                            .background(tema.knapp, in: RoundedRectangle(cornerRadius: 9))
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tema.rule))
                         }
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 40)
-                        .background(tema.knapp, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tema.rule))
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                }
-                let lg = dag.lage(tur, min(tur.slut, max(tur.start, t - vi.f)))
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 6) {
-                    if vi.live {
-                        GridRow { Text("Läge").foregroundStyle(tema.muted); forsening(vi.f, tema) }
-                    }
-                    if let lg, let star = lg.star {
-                        GridRow {
-                            Text("Står vid").foregroundStyle(tema.muted)
-                            Text("\(dag.namn[tur.stopp[star]])  ") + Text("avgår \(Tid.klocka(tur.avg[star] + vi.f))").foregroundColor(tema.signal)
+                    Hallplatslista(vagnId: id, tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, f: vi.f, t: t, vidare: vi.vidare)
+                        .task(id: "\(id)|\(utanfor ?? "")") {
+                            if let u = utanfor {
+                                vidareOmraden = await app.sokOmrade(for: u, slag: typ)
+                            } else {
+                                vidareOmraden = []
+                            }
                         }
-                    }
-                    GridRow {
-                        Text("Framme").foregroundStyle(tema.muted)
-                        Text("\(dag.namn[tur.stopp[tur.stopp.count - 1]])  ") + Text(Tid.klocka(tur.slut + vi.f)).foregroundColor(tema.signal)
-                    }
+                } else {
+                    Text("Västtrafik ser vagnen nära \(vi.nara ?? "?"), men den gick inte att koppla till en tur i tidtabellen.")
+                        .font(.subheadline)
+                        .foregroundStyle(tema.muted)
                 }
-                .font(.body)
-                Hallplatslista(tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, f: vi.f, t: t, vidare: vi.vidare)
-                    .task(id: "\(id)|\(utanfor ?? "")") {
-                        if let u = utanfor {
-                            vidareOmraden = await app.sokOmrade(for: u, slag: typ)
-                        } else {
-                            vidareOmraden = []
-                        }
-                    }
-            } else {
-                Text("Västtrafik ser vagnen nära \(vi.nara ?? "?"), men den gick inte att koppla till en tur i tidtabellen.")
-                    .foregroundStyle(tema.muted)
             }
         } else {
-            Text("Vagnen är inte ute längre.").foregroundStyle(tema.muted)
+            Text("Vagnen är inte ute längre.").foregroundStyle(app.tema.muted)
         }
     }
 
@@ -728,9 +730,9 @@ private struct AkMedKnapp: View {
         }
         Button { app.akMed(med ? nil : id) } label: {
             Label(med ? "Sluta" : "Åk med", systemImage: med ? "stop.fill" : ikon)
-                .font(.subheadline.weight(.bold))
-                .padding(.horizontal, 12)
-                .frame(minHeight: 36)
+                .font(.footnote.weight(.bold))
+                .padding(.horizontal, 11)
+                .frame(minHeight: 34)
                 .foregroundStyle(med ? tema.text : tema.bg)
                 .background(med ? tema.knapp : tema.signal, in: Capsule())
                 .overlay(Capsule().strokeBorder(med ? tema.rule : .clear))
@@ -741,52 +743,58 @@ private struct AkMedKnapp: View {
     }
 }
 
-/// Turens hållplatser med tider, längs en linje i linjens färg. Det som är
-/// passerat är grått och vagnen syns där den är. Tryck på en hållplats för
-/// dess avgångar — ligger den på en grannkarta byter appen dit.
+/// Turens alla hållplatser med tider, längs en linje i linjens färg.
+/// Börjar inscrollad vid fordonets nuvarande hållplats; scrolla uppåt för att
+/// se tidigare hållplatser.
 private struct Hallplatslista: View {
     @Environment(AppModell.self) private var app
+    let vagnId: String
     let tur: Tur
     let typ: Fordonstyp
     let farg: Color
     let f: Double
     let t: Double
     let vidare: String?
-    @State private var visaAlla = false
 
-    private let radhojd = 32.0
+    private let radhojd = 30.0
 
     var body: some View {
         if let dag = app.dag {
             let tema = app.tema, n = tur.stopp.count, tt = t - f
             let nasta = tt < tur.start ? 0 : (0..<n).first { tt <= tur.avg[$0] } ?? n
             let star = nasta < n && tt >= tur.ank[nasta] && tt >= tur.start
-            let fran = visaAlla ? 0 : max(0, min(nasta, n) - 1)
-            VStack(alignment: .leading, spacing: 0) {
-                if fran > 0 {
-                    Button("Visa \(fran) tidigare hållplatser") { visaAlla = true }
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(tema.signal)
-                        .padding(.bottom, 6)
-                }
-                ForEach(fran..<n, id: \.self) { i in
-                    rad(i, dag: dag, tema: tema, nasta: nasta, star: star)
-                        .zIndex(i == nasta - 1 ? 1 : 0)
-                        .overlay(alignment: .topLeading) {
-                            if i == nasta - 1, !star, tt >= tur.start, nasta < n {
-                                let andel = min(1, max(0, (tt - tur.avg[i]) / max(1, tur.ank[nasta] - tur.avg[i])))
-                                Capsule().fill(farg).overlay(Capsule().strokeBorder(tema.signal, lineWidth: 2))
-                                    .frame(width: 12, height: 20)
-                                    .offset(x: 5, y: radhojd / 2 + andel * radhojd - 10)
-                            }
+            let startRad = max(0, min(nasta, n) - 1)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(0..<n, id: \.self) { i in
+                            rad(i, dag: dag, tema: tema, nasta: nasta, star: star)
+                                .id(i)
+                                .zIndex(i == nasta - 1 ? 1 : 0)
+                                .overlay(alignment: .topLeading) {
+                                    if i == nasta - 1, !star, tt >= tur.start, nasta < n {
+                                        let andel = min(1, max(0, (tt - tur.avg[i]) / max(1, tur.ank[nasta] - tur.avg[i])))
+                                        Capsule().fill(farg).overlay(Capsule().strokeBorder(tema.signal, lineWidth: 2))
+                                            .frame(width: 12, height: 20)
+                                            .offset(x: 5, y: radhojd / 2 + andel * radhojd - 10)
+                                    }
+                                }
                         }
+                        if let vidare {
+                            Text("Fortsätter mot \(vidare)")
+                                .font(.footnote)
+                                .foregroundStyle(tema.muted)
+                                .padding(.leading, 32)
+                                .padding(.top, 4)
+                        }
+                    }
+                    .padding(.bottom, 6)
                 }
-                if let vidare {
-                    Text("Fortsätter mot \(vidare)")
-                        .font(.footnote)
-                        .foregroundStyle(tema.muted)
-                        .padding(.leading, 32)
-                        .padding(.top, 4)
+                .scrollBounceBehavior(.basedOnSize)
+                .onAppear { proxy.scrollTo(startRad, anchor: .top) }
+                .task(id: vagnId) {
+                    try? await Task.sleep(for: .milliseconds(40))
+                    proxy.scrollTo(startRad, anchor: .top)
                 }
             }
         }
