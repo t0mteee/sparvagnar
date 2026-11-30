@@ -58,7 +58,8 @@ struct Huvudvy: View {
                 }
                 Spacer(minLength: 0)
                 if let v = app.valt {
-                    KortPanel(valt: v, maxHojd: bred && !stor ? yta.height : yta.height * (stor ? 0.55 : 0.48), fyll: helskarm)
+                    let andel = stor ? 0.55 : app.folj != nil ? 0.33 : 0.44
+                    KortPanel(valt: v, maxHojd: bred && !stor ? yta.height : yta.height * andel, fyll: helskarm)
                         .frame(maxWidth: bred ? 420 : 720)
                         .frame(maxWidth: .infinity, alignment: bred ? .leading : .center)
                         .layoutPriority(1)
@@ -327,15 +328,29 @@ private struct KortPanel: View {
         let bas = stort ? innehall : min(innehall, maxHojd)
         let hojd = fyll ? .infinity : drag < 0 ? min(innehall, bas - drag) : bas
         VStack(spacing: 0) {
-            Capsule()
-                .fill(tema.rule)
-                .frame(width: 40, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 26)
-                .contentShape(Rectangle())
-                .onTapGesture { withAnimation(.snappy) { app.kortStort.toggle() } }
-                .gesture(greppa)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(stort ? "Mindre kort" : "Större kort")
+            ZStack {
+                Capsule()
+                    .fill(tema.rule)
+                    .frame(width: 40, height: 5)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .contentShape(Rectangle())
+                    .onTapGesture { withAnimation(.snappy) { app.kortStort.toggle() } }
+                    .gesture(greppa)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(stort ? "Mindre kort" : "Större kort")
+                HStack {
+                    Spacer()
+                    Button { app.valt = nil } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(tema.muted)
+                            .frame(width: 28, height: 28)
+                            .background(tema.knapp, in: Circle())
+                    }
+                    .padding(.trailing, 10)
+                    .accessibilityLabel("Stäng")
+                }
+            }
             ScrollView {
                 Kort(valt: valt)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { innehall = $0 }
@@ -343,17 +358,6 @@ private struct KortPanel: View {
             .id(valt.id)
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: hojd)
-        }
-        .overlay(alignment: .topTrailing) {
-            Button { app.valt = nil } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(tema.muted)
-                    .frame(width: 30, height: 30)
-                    .background(tema.knapp, in: Circle())
-            }
-            .padding(10)
-            .accessibilityLabel("Stäng")
         }
         // Kartan ska inte lysa igenom kortet.
         .background(tema.panel, in: RoundedRectangle(cornerRadius: 16))
@@ -432,7 +436,6 @@ private struct SokKort: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Hitta hållplats eller resa")
                 .font(.title3.weight(.semibold))
-                .padding(.trailing, 36)
 
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(tema.muted)
@@ -493,9 +496,34 @@ private struct SokKort: View {
                     }
                 }
             } else {
+                if !resplan.favoriter.isEmpty {
+                    Text("Snabblista · resor")
+                        .font(.footnote.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(tema.muted)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 7) {
+                            ForEach(resplan.favoriter) { p in
+                                Button {
+                                    app.haptik += 1
+                                    resplan.resTill(p, app)
+                                } label: {
+                                    Label(p.kort, systemImage: "star.fill")
+                                        .font(.subheadline.weight(.semibold))
+                                        .padding(.horizontal, 12)
+                                        .frame(minHeight: 36)
+                                        .foregroundStyle(tema.text)
+                                        .background(tema.knapp, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(tema.rule))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
                 let fav = app.favoriter.filter { n in app.dag?.stationer.contains { $0.namn == n } ?? false }
                 if !fav.isEmpty {
-                    Text("Favoriter")
+                    Text("Favorithållplatser")
                         .font(.footnote.weight(.semibold))
                         .textCase(.uppercase)
                         .foregroundStyle(tema.muted)
@@ -591,20 +619,23 @@ private struct VagnKort: View {
         if let vi = app.vagnInfo(id), let dag = app.dag {
             let typ = vi.linje?.typ ?? vi.tur.map { dag.linjer[$0.linje].typ }
             let utanfor = vi.tur.flatMap { app.nastaUtanfor($0, t: t, f: vi.f) }
-            HStack(spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
                 if let l = vi.linje { Bricka(linje: l, storlek: 22) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("mot \(vi.mot)").font(.title3.weight(.semibold))
+                    Text("mot \(vi.mot)").font(.title3.weight(.semibold)).lineLimit(1)
                     let typText = vi.linje.map(app.typnamn).flatMap { $0 == vi.linje?.namn ? nil : $0 }
-                    let kalla = app.folj == id ? "Du åker med" : vi.live ? "Live från Västtrafik" : "Enligt tidtabellen"
+                    let kalla = app.folj == id ? "Du åker med" : vi.live ? "Live" : "Tidtabell"
                     Text([typText, kalla].compactMap { $0 }.joined(separator: " · "))
                         .font(.footnote)
                         .foregroundStyle(app.folj == id ? tema.signal : tema.muted)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if vi.tur != nil {
+                    AkMedKnapp(id: id, typ: typ ?? .sparvagn)
                 }
             }
-            .padding(.trailing, 36)
             if let tur = vi.tur {
-                AkMedKnapp(id: id, typ: typ ?? .sparvagn)
                 if let nastaOmrade = vidareOmraden.first {
                     Button {
                         app.bytaOchFolj(till: nastaOmrade.nyckel, vagnId: id, akMed: app.folj == id)
@@ -665,7 +696,7 @@ private struct VagnKort: View {
     }
 }
 
-/// Åk med: kartan följer vagnen och klockan ringer när den lämnar en hållplats.
+/// Åk med: kompakt knapp bredvid fordonets rubrik så att kortet tar mindre plats.
 private struct AkMedKnapp: View {
     @Environment(AppModell.self) private var app
     let id: String
@@ -680,14 +711,17 @@ private struct AkMedKnapp: View {
         case .bat: "ferry.fill"
         }
         Button { app.akMed(med ? nil : id) } label: {
-            Label(med ? "Sluta åka med" : "Åk med", systemImage: med ? "stop.fill" : ikon)
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 44)
+            Label(med ? "Sluta" : "Åk med", systemImage: med ? "stop.fill" : ikon)
+                .font(.subheadline.weight(.bold))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
                 .foregroundStyle(med ? tema.text : tema.bg)
-                .background(med ? tema.knapp : tema.signal, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(med ? tema.rule : .clear))
+                .background(med ? tema.knapp : tema.signal, in: Capsule())
+                .overlay(Capsule().strokeBorder(med ? tema.rule : .clear))
         }
         .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(med ? "Sluta åka med" : "Åk med")
     }
 }
 
@@ -820,7 +854,6 @@ private struct Tavla: View {
             .buttonStyle(.plain)
             .accessibilityLabel(fav ? "Ta bort favorit" : "Spara som favorit")
         }
-        .padding(.trailing, 36)
         ResKnappar(namn: namn)
         if lista.isEmpty {
             Text(app.dag?.tysta.contains(namn) == true

@@ -323,17 +323,18 @@ private func ritaFordon(_ c: inout GraphicsContext, _ f: Fordon, _ l: Linje, dag
         c.draw(Text(l.namn).font(.system(size: bredd * 0.9, weight: .bold).width(.condensed))
                 .foregroundColor(l.mork ? .white : l.text), at: CGPoint(x: mp.x, y: mp.y + 0.5))
     }
-    // Försenad vagn: en bricka med minuterna bredvid.
+    // Försenad vagn: en tydlig kapsel med minuterna bredvid (aldrig en tom prick).
     if f.sen > 180, let mp = mitten {
-        let rb = max(6, bredd * 0.5), av = bredd / 2 + rb + 2
+        let minText = "+\(Int((f.sen / 60).rounded()))"
+        let h = max(15, bredd * 0.95)
+        let w = max(h + 4, Double(minText.count) * h * 0.56 + 7)
+        let av = bredd / 2 + h / 2 + 4
         let p = CGPoint(x: mp.x - sin(mittvinkel) * av, y: mp.y + cos(mittvinkel) * av)
-        let bricka = Path(ellipseIn: CGRect(x: p.x - rb, y: p.y - rb, width: 2 * rb, height: 2 * rb))
+        let bricka = Path(roundedRect: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), cornerRadius: h / 2)
         c.fill(bricka, with: .color(tema.signal))
         c.stroke(bricka, with: .color(tema.bg), lineWidth: 1.5)
-        if rb >= 8 {
-            c.draw(Text("+\(Int((f.sen / 60).rounded()))").font(.system(size: rb * 1.05, weight: .bold).width(.condensed))
-                    .foregroundColor(natt ? Color(hex: "#1a1205") : .white), at: CGPoint(x: p.x, y: p.y + 0.5))
-        }
+        c.draw(Text(minText).font(.system(size: h * 0.68, weight: .bold).width(.condensed))
+                .foregroundColor(tema.bg), at: CGPoint(x: p.x, y: p.y + 0.5))
     }
     // Strålkastarljus framför vagnen på natten.
     if natt, let fp = fram0, bredd >= 10, !star {

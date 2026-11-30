@@ -192,8 +192,9 @@ final class Resplan {
     var text = ""
     var traffar: [ResPlats] = []
     var letar = false
-    /// De fem senast valda platserna, sparade lokalt på telefonen.
+    /// De senast valda platserna och stjärnmärkta favoritresmål, sparade lokalt på telefonen.
     var senaste: [ResPlats] = []
+    var favoriter: [ResPlats] = []
 
     var nar: Nar = .nu
     var tid = Date()
@@ -216,6 +217,25 @@ final class Resplan {
         if let data = UserDefaults.standard.data(forKey: "senasteResPlatser"),
            let sparade = try? JSONDecoder().decode([ResPlats].self, from: data) {
             senaste = sparade
+        }
+        if let data = UserDefaults.standard.data(forKey: "favoritResPlatser"),
+           let sparade = try? JSONDecoder().decode([ResPlats].self, from: data) {
+            favoriter = sparade
+        }
+    }
+
+    func arFavorit(_ p: ResPlats) -> Bool {
+        favoriter.contains { $0.id == p.id }
+    }
+
+    func vaxlaFavorit(_ p: ResPlats) {
+        if let i = favoriter.firstIndex(where: { $0.id == p.id }) {
+            favoriter.remove(at: i)
+        } else {
+            favoriter.insert(p, at: 0)
+        }
+        if let data = try? JSONEncoder().encode(favoriter) {
+            UserDefaults.standard.set(data, forKey: "favoritResPlatser")
         }
     }
 
@@ -424,7 +444,7 @@ private struct ResSok: View {
         @Bindable var plan = plan
         let tema = app.tema
         VStack(alignment: .leading, spacing: 10) {
-            Text("Vart vill du åka?").font(.title3.weight(.semibold)).padding(.trailing, 36)
+            Text("Vart vill du åka?").font(.title3.weight(.semibold))
             HStack(spacing: 8) {
                 VStack(spacing: 6) {
                     falt(.fran, "Från", plan.fran, tema)
@@ -443,8 +463,41 @@ private struct ResSok: View {
             if plan.soker != nil {
                 traffar(tema)
             } else {
+                if !plan.favoriter.isEmpty {
+                    snabblista(tema)
+                }
                 tidVal(tema)
                 resultat(tema)
+            }
+        }
+    }
+
+    private func snabblista(_ tema: Tema) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Snabblista")
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(tema.muted)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(plan.favoriter) { p in
+                        let vald = plan.till?.id == p.id
+                        Button {
+                            app.haptik += 1
+                            plan.borja(till: p)
+                            if plan.fran == nil { plan.franMig() }
+                        } label: {
+                            Label(p.kort, systemImage: "star.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 11)
+                                .frame(minHeight: 34)
+                                .foregroundStyle(vald ? tema.bg : tema.text)
+                                .background(vald ? tema.signal : tema.knapp, in: Capsule())
+                                .overlay(Capsule().strokeBorder(vald ? .clear : tema.rule))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
         }
     }
@@ -466,6 +519,17 @@ private struct ResSok: View {
                     .foregroundStyle(p == nil ? tema.muted : tema.text)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if f == .till, let p {
+                    let fav = plan.arFavorit(p)
+                    Button { plan.vaxlaFavorit(p); app.haptik += 1 } label: {
+                        Image(systemName: fav ? "star.fill" : "star")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(fav ? tema.signal : tema.muted)
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(fav ? "Ta bort från snabblista" : "Spara i snabblista")
+                }
             }
         }
         .padding(.horizontal, 10)
@@ -481,21 +545,35 @@ private struct ResSok: View {
     @ViewBuilder private func traffar(_ tema: Tema) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if plan.soker == .fran {
-                rad(ikon: "location.fill", farg: Color(red: 0.16, green: 0.52, blue: 1), "Närmast mig", nil) { plan.franMig() }
+                rad(ikon: "location.fill", farg: Color(red: 0.16, green: 0.52, blue: 1), "Närmast mig", nil, plats: nil) { plan.franMig() }
             }
-            if plan.text.trimmingCharacters(in: .whitespaces).count < 2, !plan.senaste.isEmpty {
-                Text("Senaste")
-                    .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(tema.muted)
-                    .padding(.top, 8)
-                    .padding(.bottom, 2)
-                ForEach(plan.senaste) { p in
-                    rad(ikon: "clock", farg: tema.muted, p.kort, p.kommun) { plan.valj(p) }
+            if plan.text.trimmingCharacters(in: .whitespaces).count < 2 {
+                if !plan.favoriter.isEmpty {
+                    Text("Snabblista")
+                        .font(.caption.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(tema.muted)
+                        .padding(.top, 8)
+                        .padding(.bottom, 2)
+                    ForEach(plan.favoriter) { p in
+                        rad(ikon: "star.fill", farg: tema.signal, p.kort, p.kommun, plats: p) { plan.valj(p) }
+                    }
+                }
+                let ovrigaSenaste = plan.senaste.filter { !plan.arFavorit($0) }
+                if !ovrigaSenaste.isEmpty {
+                    Text("Senaste")
+                        .font(.caption.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(tema.muted)
+                        .padding(.top, 8)
+                        .padding(.bottom, 2)
+                    ForEach(ovrigaSenaste) { p in
+                        rad(ikon: "clock", farg: tema.muted, p.kort, p.kommun, plats: p) { plan.valj(p) }
+                    }
                 }
             }
             ForEach(plan.traffar) { p in
-                rad(ikon: p.ikon, farg: tema.muted, p.kort, p.kommun) { plan.valj(p) }
+                rad(ikon: p.ikon, farg: tema.muted, p.kort, p.kommun, plats: p) { plan.valj(p) }
             }
             if !plan.letar && plan.traffar.isEmpty && plan.text.trimmingCharacters(in: .whitespaces).count >= 2 {
                 Text("Hittade inget som heter så.").font(.subheadline).foregroundStyle(tema.muted).padding(.vertical, 6)
@@ -507,20 +585,33 @@ private struct ResSok: View {
         }
     }
 
-    private func rad(ikon: String, farg: Color, _ namn: String, _ under: String?, _ gor: @escaping () -> Void) -> some View {
-        Button(action: gor) {
-            HStack(spacing: 10) {
-                Image(systemName: ikon).foregroundStyle(farg).frame(width: 26)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(namn).foregroundStyle(app.tema.text)
-                    if let under { Text(under).font(.caption).foregroundStyle(app.tema.muted) }
+    private func rad(ikon: String, farg: Color, _ namn: String, _ under: String?, plats p: ResPlats?, _ gor: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Button(action: gor) {
+                HStack(spacing: 10) {
+                    Image(systemName: ikon).foregroundStyle(farg).frame(width: 26)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(namn).foregroundStyle(app.tema.text)
+                        if let under { Text(under).font(.caption).foregroundStyle(app.tema.muted) }
+                    }
+                    Spacer()
                 }
-                Spacer()
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 7)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            if let p {
+                let fav = plan.arFavorit(p)
+                Button { plan.vaxlaFavorit(p); app.haptik += 1 } label: {
+                    Image(systemName: fav ? "star.fill" : "star")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(fav ? app.tema.signal : app.tema.muted)
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(fav ? "Ta bort från snabblista" : "Spara i snabblista")
+            }
         }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder private func tidVal(_ tema: Tema) -> some View {
@@ -676,12 +767,24 @@ private struct ResDetalj: View {
                 Label("Alla resor", systemImage: "chevron.left").font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(tema.signal)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 Text("\(ResTid.klocka(f.avgang)) – \(ResTid.klocka(f.ankomst))")
                     .font(.system(.title2, design: .monospaced).weight(.bold))
                 Text(ResTid.restid(f.minuter)).foregroundStyle(tema.muted)
+                Spacer()
+                if let p = plan.till {
+                    let fav = plan.arFavorit(p)
+                    Button { plan.vaxlaFavorit(p); app.haptik += 1 } label: {
+                        Image(systemName: fav ? "star.fill" : "star")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(fav ? tema.signal : tema.muted)
+                            .frame(width: 32, height: 32)
+                            .background(tema.knapp, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(fav ? "Ta bort resmål från snabblista" : "Spara resmål i snabblista")
+                }
             }
-            .padding(.trailing, 36)
             if f.installd {
                 Text("Någon del av resan är inställd. Välj en annan resa.").bold().foregroundStyle(.red)
             }
@@ -949,6 +1052,13 @@ extension Resplan {
                 borja(fran: p)
             }
         }
+    }
+
+    /// Öppnar reseplaneringen direkt till en sparad favoritdestination.
+    func resTill(_ p: ResPlats, _ app: AppModell) {
+        app.valt = .resa
+        borja(till: p)
+        if fran == nil { franMig() }
     }
 }
 
