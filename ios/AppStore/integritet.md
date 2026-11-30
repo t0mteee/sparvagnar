@@ -1,6 +1,6 @@
 # Integritetspolicy för Vagnkollen
 
-Senast ändrad 6 november 2026.
+Senast ändrad 30 november 2026.
 
 Vagnkollen visar kollektivtrafiken i Västra Götaland på en karta och hjälper
 dig att planera resor. Appen har inga konton, ingen reklam och ingen
@@ -28,8 +28,9 @@ https://telemetrydeck.com/privacy/.
 
 ## Vad appen sparar på telefonen
 
-Dina val, som område, filter, dag- eller nattläge och vad som syns på kartan.
-De stannar på telefonen och försvinner om du tar bort appen.
+Dina val, som område, filter, tema, ljud, favorithållplatser, senaste sökta
+platser, samt en lokal kopia av kartan och dagens tidtabell så att appen startar
+snabbt. Allt stannar på telefonen och försvinner om du tar bort appen.
 
 ## Vad appen inte gör
 

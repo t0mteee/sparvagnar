@@ -23,6 +23,11 @@ struct DagJSON: Decodable {
     let layout: String?
     let omrade: String?
     let omraden: [[String]]?
+    let omradeRutor: [String: [Double]]?
+}
+
+struct HittaSvar: Decodable {
+    let omraden: [[String]]
 }
 
 struct LinjeJSON: Decodable {
@@ -210,6 +215,7 @@ final class Dag {
     let layout: String?
     let omrade: String
     let omraden: [OmradeVal]
+    let omradeRutor: [String: [Double]]
     /// Hållplatsernas riktiga lägen, för "min position".
     let geo: [(namn: String, lat: Double, lon: Double)]
     /// Avgångar per hållplats: turen och hållplatsens plats i den.
@@ -279,6 +285,7 @@ final class Dag {
         layout = j.layout
         self.omrade = j.omrade ?? omrade
         omraden = (j.omraden ?? [[omrade, omrade]]).compactMap { $0.count == 2 ? OmradeVal(nyckel: $0[0], namn: $0[1]) : nil }
+        omradeRutor = j.omradeRutor ?? [:]
         geo = (j.geo ?? []).map { (namn: j.namn[Int($0[0])], lat: $0[1], lon: $0[2]) }
         self.avgangar = avgangar
         self.korda = korda

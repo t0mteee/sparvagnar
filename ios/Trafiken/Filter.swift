@@ -161,9 +161,16 @@ struct FilterKnapp: View {
             Image(systemName: pa ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 44, height: 44)
-                .foregroundStyle(pa ? Color.black : tema.text)
-                .background(pa ? tema.signal : tema.panel, in: Circle())
-                .overlay(Circle().strokeBorder(tema.rule))
+                .foregroundStyle(pa ? tema.bg : tema.text)
+                .background {
+                    if pa {
+                        Circle().fill(tema.signal)
+                    } else {
+                        Circle().fill(.regularMaterial)
+                    }
+                }
+                .overlay(Circle().strokeBorder(pa ? .clear : tema.rule.opacity(0.6)))
+                .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
         }
         .accessibilityLabel("Välj vad som syns")
         .sheet(isPresented: $visa) { FilterVy().environment(app) }
@@ -172,13 +179,17 @@ struct FilterKnapp: View {
     }
 }
 
-/// Områdets namn uppe till vänster. Ett tryck visar alla områden.
+/// Områdets namn uppe till vänster. Ett tryck visar alla områden och "Där jag är".
 struct OmradesMeny: View {
     @Environment(AppModell.self) private var app
 
     var body: some View {
         let tema = app.tema, namn = app.omraden.first { $0.nyckel == app.omrade }?.namn ?? app.omrade
         Menu {
+            Button { app.hittaMig() } label: {
+                Label("Där jag är", systemImage: "location.fill")
+            }
+            Divider()
             ForEach(app.omraden, id: \.self) { o in
                 Button { app.omrade = o.nyckel } label: {
                     if o.nyckel == app.omrade { Label(o.namn, systemImage: "checkmark") } else { Text(o.namn) }

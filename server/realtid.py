@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import math
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -29,16 +30,22 @@ class Vasttrafik:
     def __init__(self, nyckel, hemlighet):
         self.auth = base64.b64encode(f"{nyckel}:{hemlighet}".encode()).decode()
         self.token, self.giltig = None, 0
+        self._lock = threading.Lock()
 
     def _token(self):
-        if self.token and time.time() < self.giltig - 300:
+        with self._lock:
+            if self.token and time.time() < self.giltig - 300:
+                return self.token
+            req = urllib.request.Request(f"{API}/token", data=b"grant_type=client_credentials", headers={
+                "Authorization": f"Basic {self.auth}", "Content-Type": "application/x-www-form-urlencoded"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                svar = json.load(r)
+            self.token, self.giltig = svar["access_token"], time.time() + int(svar.get("expires_in", 3600))
             return self.token
-        req = urllib.request.Request(f"{API}/token", data=b"grant_type=client_credentials", headers={
-            "Authorization": f"Basic {self.auth}", "Content-Type": "application/x-www-form-urlencoded"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            svar = json.load(r)
-        self.token, self.giltig = svar["access_token"], time.time() + int(svar.get("expires_in", 3600))
-        return self.token
+
+    def nollstall_token(self):
+        with self._lock:
+            self.token, self.giltig = None, 0
 
     def positioner(self, rutor, lagen):
         """Fordonen i rutorna (syd, väst, nord, öst), av slagen i lagen (tram, bus, ferry, train).
@@ -59,7 +66,7 @@ class Vasttrafik:
                     svar = json.load(r)
             except urllib.error.HTTPError as e:
                 if e.code == 401:
-                    self.token = None
+                    self.nollstall_token()
                 raise
             if len(svar) >= 200 and djup < 2:
                 mlat, mlon = (lat1 + lat2) / 2, (lon1 + lon2) / 2

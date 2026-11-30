@@ -17,10 +17,13 @@ goteborg-buss, kungsbacka, boras och så vidare. Tidtabellen hämtas från
 Trafiklab högst en gång per dygn.
 Positionerna hämtas var 5:e sekund, men bara för områden som någon har öppna.
 """
+import concurrent.futures
 import gzip
 import hashlib
 import json
+import math
 import os
+import re
 import sys
 import threading
 import time
@@ -56,7 +59,8 @@ STATISKA = {"/manifest.webmanifest": "application/manifest+json", "/ikon-180.png
             "/resa.js": "text/javascript; charset=utf-8"}
 
 lager = threading.Lock()
-RESOR = resa.Resor(VT_NYCKEL, VT_HEMLIGHET)
+VT = realtid.Vasttrafik(VT_NYCKEL, VT_HEMLIGHET) if VT_NYCKEL and VT_HEMLIGHET else None
+RESOR = resa.Resor(VT_NYCKEL, VT_HEMLIGHET, vt=VT)
 
 
 class Omrade:
@@ -72,9 +76,16 @@ class Omrade:
         text = (mapp / "layout.json").read_bytes()
         self.layout = json.loads(text)
         self.version = hashlib.sha1(self.karta + text).hexdigest()[:12]
+        self.karta_etag = f'"{self.version}"'
         self.vektor = gzip.compress(json.dumps(dict(vektor(self.karta), version=self.version),
                                                ensure_ascii=False, separators=(",", ":")).encode())
+        self.station_namn = {n for n, _, _ in self.layout["stationer"]}
+        rutor = [conf["ruta"]] if conf.get("ruta") else conf["positioner"]
+        self.ruta = (min(r[0] for r in rutor), min(r[1] for r in rutor),
+                     max(r[2] for r in rutor), max(r[3] for r in rutor))
+        self.slag = {tidtabell.fordonstyp(t) for t in conf["typer"]}
         self.dag = None          # intern dagsdata
+        self.dag_etag = None
         self.klient = None       # gzippad JSON till sidan
         self.matchning = None
         self.live = {"vagnar": [], "tid": 0}
@@ -85,6 +96,7 @@ class Omrade:
 # Ett område utan layout (inte byggd än) visas inte.
 OMR = {k: Omrade(k, c) for k, c in OMRADEN.items() if (ROT / c["layout"] / "layout.json").exists()}
 LISTA = [[k, o.conf["namn"]] for k, o in OMR.items()]
+RUTOR = {k: list(o.ruta) for k, o in OMR.items()}
 
 
 def logg(*a):
@@ -140,9 +152,11 @@ def bygg(omr, dag):
     d = tidtabell.bygg_dag(ZIP, dag, omr.conf["typer"], omr.conf["ruta"], omr.conf.get("bara"))
     with gzip.open(cache, "wt", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
-    # dag-<område>-ÅÅÅÅ-MM-DD.json.gz; äldre än i förrgår tas bort.
+    # dag-<område>-v<ver>-ÅÅÅÅ-MM-DD.json.gz; äldre än i förrgår tas bort.
+    grans = (dag - timedelta(days=2)).isoformat()
     for gammal in DATA.glob("dag-*.json.gz"):
-        if gammal.name[-18:-8] < (dag - timedelta(days=2)).isoformat():
+        m = re.search(r"(\d{4}-\d{2}-\d{2})\.json\.gz$", gammal.name)
+        if m and m.group(1) < grans:
             gammal.unlink()
     logg(f"tidtabellen för {omr.conf['namn']} {dag}: {len(d['turer'])} turer på {time.time() - t0:.0f} s")
     return d
@@ -162,10 +176,12 @@ def tidtabell_loop():
                     aktuell = omr.dag and omr.dag["dag"]
                 if aktuell != idag.isoformat():
                     d = bygg(omr, idag)
-                    k = dict(tidtabell.klientdata(d, omr.layout), layout=omr.version, omrade=omr.nyckel, omraden=LISTA)
+                    k = dict(tidtabell.klientdata(d, omr.layout), layout=omr.version, omrade=omr.nyckel,
+                             omraden=LISTA, omradeRutor=RUTOR)
                     klient = gzip.compress(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode())
+                    dag_etag = f'"{idag.isoformat()}-{omr.version}"'
                     with lager:
-                        omr.dag, omr.klient, omr.matchning = d, klient, realtid.Matchning(d)
+                        omr.dag, omr.dag_etag, omr.klient, omr.matchning = d, dag_etag, klient, realtid.Matchning(d)
                     satt_status(omr, tidtabell=f"{idag}, version {d['version']}, {len(d['turer'])} turer")
             except Exception as e:
                 logg(f"tidtabellen för {omr.conf['namn']}:", repr(e))
@@ -177,40 +193,96 @@ def tidtabell_loop():
 # ---------- Realtiden ----------
 
 def realtid_loop():
-    if not (VT_NYCKEL and VT_HEMLIGHET):
+    if not VT:
         for omr in OMR.values():
             satt_status(omr, realtid=FEL_NYCKEL)
         return
-    vt = realtid.Vasttrafik(VT_NYCKEL, VT_HEMLIGHET)
     paus = {k: INTERVALL for k in OMR}
     nasta = {k: 0.0 for k in OMR}
-    while True:
-        for omr in OMR.values():
+    pagaende = set()
+    plock = threading.Lock()
+
+    def uppdatera(omr, matchning):
+        start = time.time()
+        try:
+            vagnar = VT.positioner(omr.conf["positioner"], omr.conf["lagen"])
+            nu_dt = tidtabell.stockholm_nu()
+            nu = nu_dt.hour * 3600 + nu_dt.minute * 60 + nu_dt.second + nu_dt.microsecond / 1e6
+            ut = matchning.matcha(vagnar, nu)
             with lager:
-                tittar = time.time() - omr.tittare < TITTAR_S
-                matchning = omr.matchning
-            if not tittar or not matchning:
-                satt_status(omr, realtid="vilar, ingen tittar" if matchning else "väntar på tidtabellen")
-                continue
-            if time.time() < nasta[omr.nyckel]:
-                continue
-            start = time.time()
-            try:
-                vagnar = vt.positioner(omr.conf["positioner"], omr.conf["lagen"])
-                nu_dt = tidtabell.stockholm_nu()
-                nu = nu_dt.hour * 3600 + nu_dt.minute * 60 + nu_dt.second + nu_dt.microsecond / 1e6
-                ut = matchning.matcha(vagnar, nu)
+                omr.live = {"vagnar": ut, "tid": time.time(), "nu": round(nu, 1), "dag": matchning.dag["dag"]}
+            satt_status(omr, realtid=f"{len(ut)} vagnar, {sum(1 for v in ut if v['tur'] >= 0)} kopplade",
+                        realtid_fel=None)
+            ny_paus = INTERVALL
+        except Exception as e:
+            logg(f"realtiden för {omr.conf['namn']}:", repr(e))
+            satt_status(omr, realtid_fel=str(e))
+            ny_paus = min(60, paus[omr.nyckel] * 2)
+        with plock:
+            paus[omr.nyckel] = ny_paus
+            nasta[omr.nyckel] = start + ny_paus
+            pagaende.discard(omr.nyckel)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        while True:
+            nu = time.time()
+            for omr in OMR.values():
                 with lager:
-                    omr.live = {"vagnar": ut, "tid": time.time(), "nu": round(nu, 1), "dag": matchning.dag["dag"]}
-                satt_status(omr, realtid=f"{len(ut)} vagnar, {sum(1 for v in ut if v['tur'] >= 0)} kopplade",
-                            realtid_fel=None)
-                paus[omr.nyckel] = INTERVALL
-            except Exception as e:
-                logg(f"realtiden för {omr.conf['namn']}:", repr(e))
-                satt_status(omr, realtid_fel=str(e))
-                paus[omr.nyckel] = min(60, paus[omr.nyckel] * 2)
-            nasta[omr.nyckel] = start + paus[omr.nyckel]
-        time.sleep(0.5)
+                    tittar = nu - omr.tittare < TITTAR_S
+                    matchning = omr.matchning
+                if not tittar or not matchning:
+                    satt_status(omr, realtid="vilar, ingen tittar" if matchning else "väntar på tidtabellen")
+                    continue
+                with plock:
+                    if omr.nyckel in pagaende or nu < nasta[omr.nyckel]:
+                        continue
+                    pagaende.add(omr.nyckel)
+                pool.submit(uppdatera, omr, matchning)
+            time.sleep(0.5)
+
+
+def _avstand_ruta(lat, lon, ruta):
+    """Avstånd i meter från en punkt till närmaste punkt i rutan (0 om inuti)."""
+    clat = min(max(lat, ruta[0]), ruta[2])
+    clon = min(max(lon, ruta[1]), ruta[3])
+    return math.dist(tidtabell.meter(lat, lon), tidtabell.meter(clat, clon))
+
+
+def hitta_omraden(fraga):
+    """Hittar områden utifrån hållplatsnamn eller koordinater, utan att ladda tidtabeller."""
+    f = {k: v[0] for k, v in urllib.parse.parse_qs(fraga).items()}
+    if "hallplats" in f:
+        namn = f["hallplats"].strip()
+        kort = namn.split(", ")[0]
+        exkl = f.get("exkl", "")
+        slag = f.get("slag", "")
+        if not namn:
+            return 200, {"omraden": []}
+        traffar = []
+        for idx, (k, o) in enumerate(OMR.items()):
+            if k == exkl:
+                continue
+            if namn in o.station_namn or kort in o.station_namn:
+                prio = 0 if (not slag or slag in o.slag) else 1
+                tag_prio = 0 if (slag == "tag" and k == "tag") else 1
+                traffar.append((prio, tag_prio, idx, k, o.conf["namn"]))
+        traffar.sort()
+        return 200, {"omraden": [[k, n] for _, _, _, k, n in traffar]}
+    if "lat" in f and "lon" in f:
+        try:
+            lat, lon = float(f["lat"]), float(f["lon"])
+        except ValueError:
+            return 400, {"fel": "Fel på platsen."}
+        traffar = []
+        for idx, (k, o) in enumerate(OMR.items()):
+            avst = _avstand_ruta(lat, lon, o.ruta)
+            if avst <= 15000:
+                mitt_lat, mitt_lon = (o.ruta[0] + o.ruta[2]) / 2, (o.ruta[1] + o.ruta[3]) / 2
+                mitt = math.dist(tidtabell.meter(lat, lon), tidtabell.meter(mitt_lat, mitt_lon))
+                traffar.append((round(avst), 0 if avst == 0 and k == STANDARD else 1, round(mitt), idx, k, o.conf["namn"]))
+        traffar.sort()
+        return 200, {"omraden": [[k, n] for *_, k, n in traffar]}
+    return 400, {"fel": "Ange hallplats eller lat och lon."}
 
 
 # ---------- Webben ----------
@@ -219,7 +291,18 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def skicka(self, kod, data, typ, gz=False, cache="no-store"):
+    def klient_ip(self):
+        return (self.headers.get("CF-Connecting-IP")
+                or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                or self.client_address[0])
+
+    def skicka(self, kod, data, typ, gz=False, cache="no-store", etag=None):
+        if etag and self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache)
+            self.end_headers()
+            return
         if not gz and len(data) > 2000 and "gzip" in self.headers.get("Accept-Encoding", ""):
             data, gz = gzip.compress(data), True
         elif gz and "gzip" not in self.headers.get("Accept-Encoding", ""):
@@ -227,6 +310,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(kod)
         self.send_header("Content-Type", typ)
         self.send_header("Cache-Control", cache)
+        if etag:
+            self.send_header("ETag", etag)
         if gz:
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(data)))
@@ -246,27 +331,32 @@ class Handler(BaseHTTPRequestHandler):
         elif vag == "/api/status":
             with lager:
                 self.json(200, {k: dict(o.status, tittare_for_s=round(time.time() - o.tittare)) for k, o in OMR.items()})
+        elif vag == "/api/hitta":
+            kod, svar = hitta_omraden(fraga)
+            self.json(kod, svar)
         elif vag in resa.VAGAR:
-            kod, svar = RESOR.svara(vag, fraga)
+            kod, svar = RESOR.svara(vag, fraga, ip=self.klient_ip())
             self.json(kod, svar)
         elif omr is None:
             self.json(404, {"fel": "området finns inte"})
         elif vag == "/karta.svg":
-            self.skicka(200, omr.karta, "image/svg+xml")
+            self.skicka(200, omr.karta, "image/svg+xml", cache="public, max-age=3600", etag=omr.karta_etag)
         elif vag == "/api/karta":
-            self.skicka(200, omr.vektor, "application/json; charset=utf-8", gz=True)
+            self.skicka(200, omr.vektor, "application/json; charset=utf-8", gz=True,
+                        cache="public, max-age=3600", etag=omr.karta_etag)
         elif vag == "/api/dag":
             with lager:
-                klient = omr.klient
+                klient, etag = omr.klient, omr.dag_etag
             if klient:
-                self.skicka(200, klient, "application/json; charset=utf-8", gz=True)
+                self.skicka(200, klient, "application/json; charset=utf-8", gz=True,
+                            cache="public, max-age=300", etag=etag)
             else:
                 self.json(503, {"fel": omr.status["tidtabell"]})
         elif vag == "/api/live":
             with lager:
                 omr.tittare = time.time()
                 live, status = dict(omr.live), dict(omr.status)
-            live["fel"] = status.get("realtid_fel") or (None if VT_NYCKEL and VT_HEMLIGHET else FEL_NYCKEL)
+            live["fel"] = status.get("realtid_fel") or (None if VT else FEL_NYCKEL)
             live["alder"] = round(time.time() - live["tid"], 1) if live["tid"] else None
             live["layout"] = omr.version
             self.json(200, live)

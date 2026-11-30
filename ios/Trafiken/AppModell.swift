@@ -9,18 +9,42 @@ struct Vy: Equatable {
     var k: Double = 1
 }
 
+/// Tema: följ telefonens utseende, eller lås till dag eller natt.
+enum TemaVal: String, CaseIterable {
+    case auto, dag, natt
+
+    var namn: String {
+        switch self {
+        case .auto: return "Automatiskt"
+        case .dag: return "Dag"
+        case .natt: return "Natt"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .auto: return nil
+        case .dag: return .light
+        case .natt: return .dark
+        }
+    }
+}
+
 /// Det som är valt på kartan och visas i kortet längst ner.
 enum Valt: Identifiable, Equatable {
     case vagn(String)
     case hallplats(String)
     /// Reseplaneringen (Resa.swift).
     case resa
+    /// Sök hållplats eller planera resa.
+    case sok
 
     var id: String {
         switch self {
         case .vagn(let i): return "v" + i
         case .hallplats(let n): return "h" + n
         case .resa: return "resa"
+        case .sok: return "sok"
         }
     }
 }
@@ -60,6 +84,16 @@ struct Avgang: Identifiable {
     let live: Bool
 }
 
+/// Ett fordon som följs vidare när man byter till en grannkarta (t.ex. tåg
+/// mellan Kungsbacka, Mölndal och Göteborg).
+struct Fortsattning {
+    let ref: String?
+    let linje: String
+    let mot: String
+    let start: Double
+    let folj: Bool
+}
+
 @MainActor @Observable
 final class AppModell {
     var omrade: String {
@@ -72,16 +106,38 @@ final class AppModell {
     var dag: Dag?
     var karta: Karta?
     var meddelande: String? = "Laddar kartan"
-    var natt: Bool { didSet { UserDefaults.standard.set(natt, forKey: "natt"); Telemetri.signal("Installning.natt", ["pa": "\(natt)"]) } }
+    var laddar = false
+
+    var temaVal: TemaVal {
+        didSet {
+            UserDefaults.standard.set(temaVal.rawValue, forKey: "temaVal")
+            Telemetri.signal("Installning.tema", ["val": temaVal.rawValue])
+        }
+    }
+    var systemNatt = false
+    var natt: Bool { temaVal == .natt || (temaVal == .auto && systemNatt) }
+
+    var ljud: Bool {
+        didSet {
+            Ljud.pa = ljud
+            UserDefaults.standard.set(ljud, forKey: "ljud")
+            Telemetri.signal("Installning.ljud", ["pa": "\(ljud)"])
+        }
+    }
     /// Raden med linjer längst ner. Från början bara på iPad, där det finns plats.
     var visaLinjer: Bool { didSet { UserDefaults.standard.set(visaLinjer, forKey: "visaLinjer"); Telemetri.signal("Installning.linjer", ["pa": "\(visaLinjer)"]) } }
-    /// Klockreglaget längst ner: spola, pausa, snabbare. Dolt tills man väljer det.
     /// "Visste du?" längst ner, med fakta ur dagens tidtabell.
     var visaFakta: Bool { didSet { UserDefaults.standard.set(visaFakta, forKey: "visaFakta"); Telemetri.signal("Installning.fakta", ["pa": "\(visaFakta)"]) } }
-    /// Startsidan: planera en resa eller titta på kartan. Visas när appen startar.
-    /// Startargumentet -utanStart YES hoppar över den, för skärmbilder.
-    var start = !UserDefaults.standard.bool(forKey: "utanStart")
+    /// Klockreglaget längst ner: spola, pausa, snabbare. Dolt tills man väljer det.
     var visaTid: Bool { didSet { UserDefaults.standard.set(visaTid, forKey: "visaTid"); Telemetri.signal("Installning.tid", ["pa": "\(visaTid)"]); if !visaTid && !foljer { tillLive() } } }
+
+    /// Om appen är i förgrunden; styr om animering och realtidsanrop ska vara aktiva.
+    var aktiv = true
+    /// Favorithållplatser i aktuellt område.
+    var favoriter: [String] = []
+    /// Räknare för haptisk återkoppling vid val.
+    var haptik = 0
+
     var vy = Vy()
     var storlek: CGSize = .zero
     /// Det som visas i kortet. Väljs något annat än vagnen man åker med slutar man åka med.
@@ -93,6 +149,7 @@ final class AppModell {
             case .vagn: Telemetri.signal("Vagn.vald", ["omrade": omrade])
             case .hallplats: Telemetri.signal("Hallplats.vald", ["omrade": omrade])
             case .resa: Telemetri.signal("Resa.oppnad")
+            case .sok: Telemetri.signal("Sok.oppnad", ["omrade": omrade])
             case nil: break
             }
         }
@@ -135,24 +192,49 @@ final class AppModell {
     @ObservationIgnored private var flygerTill = Date.distantPast
     @ObservationIgnored private var foljning: Task<Void, Never>?
     @ObservationIgnored private var vantandePosition: CLLocation?
+    @ObservationIgnored private var vantandeHallplats: String?
+    @ObservationIgnored private var vantandeFortsattning: Fortsattning?
     @ObservationIgnored private var plats = Plats()
     @ObservationIgnored private var doldSedan: Date?
+    @ObservationIgnored private var hittaCache: [String: [OmradeVal]] = [:]
 
     init() {
         omrade = UserDefaults.standard.string(forKey: "omrade") ?? "goteborg"
         visaLinjer = UserDefaults.standard.object(forKey: "visaLinjer") as? Bool ?? (UIDevice.current.userInterfaceIdiom == .pad)
         visaTid = UserDefaults.standard.bool(forKey: "visaTid")
         visaFakta = UserDefaults.standard.object(forKey: "visaFakta") as? Bool ?? true
-        if UserDefaults.standard.object(forKey: "natt") != nil {
-            natt = UserDefaults.standard.bool(forKey: "natt")
+        ljud = UserDefaults.standard.object(forKey: "ljud") as? Bool ?? true
+        if let sparat = UserDefaults.standard.string(forKey: "temaVal"), let v = TemaVal(rawValue: sparat) {
+            temaVal = v
+        } else if UserDefaults.standard.object(forKey: "natt") != nil {
+            temaVal = UserDefaults.standard.bool(forKey: "natt") ? .natt : .dag
         } else {
-            let timme = Tid.sekunder() / 3600
-            natt = timme < 6 || timme >= 20
+            temaVal = .auto
         }
+        favoriter = UserDefaults.standard.stringArray(forKey: "favoriter-\(omrade)") ?? []
+        Ljud.pa = ljud
     }
 
     var omraden: [OmradeVal] {
         dag?.omraden ?? [OmradeVal(nyckel: "goteborg", namn: "Göteborg"), OmradeVal(nyckel: "kungsbacka", namn: "Kungsbacka")]
+    }
+
+    // MARK: Favoriter
+
+    func arFavorit(_ namn: String) -> Bool { favoriter.contains(namn) }
+
+    func vaxlaFavorit(_ namn: String) {
+        if let i = favoriter.firstIndex(of: namn) {
+            favoriter.remove(at: i)
+        } else {
+            favoriter.insert(namn, at: 0)
+        }
+        UserDefaults.standard.set(favoriter, forKey: "favoriter-\(omrade)")
+        haptik += 1
+    }
+
+    private func lasFavoriter(_ omr: String) {
+        favoriter = UserDefaults.standard.stringArray(forKey: "favoriter-\(omr)") ?? []
     }
 
     // MARK: Klockan
@@ -171,15 +253,21 @@ final class AppModell {
         foljer = false
     }
 
-    func tillLive() { foljer = true }
+    func tillLive() {
+        foljer = true
+        haptik += 1
+        Task { await hamtaLive() }
+    }
+
     var spelar: Bool { foljer || fart > 0 }
-    func spelaPaus() { stall(nu(), fart: spelar ? 0 : spelfart) }
+    func spelaPaus() { stall(nu(), fart: spelar ? 0 : spelfart); haptik += 1 }
 
     /// 1× → 10× → 60× → 1×, och uppspelningen startar i den farten.
     func nastaFart() {
         let farter: [Double] = [1, 10, 60]
         let i = farter.firstIndex(of: foljer ? 1 : spelfart) ?? 0
         stall(nu(), fart: farter[(i + 1) % farter.count])
+        haptik += 1
     }
 
     var harLive: Bool { liveFel == nil && (liveHamtad.map { Date().timeIntervalSince($0) < 30 } ?? false) }
@@ -187,48 +275,89 @@ final class AppModell {
 
     // MARK: Hämta
 
-    /// Hämtar områdets tidtabell och karta, och försöker igen tills det går.
+    /// Hämtar områdets tidtabell och karta. Visar lokal cache direkt om den
+    /// finns och uppdaterar i bakgrunden via ETag.
     func ladda() async {
         let omr = omrade
-        meddelande = "Laddar kartan"
+        lasFavoriter(omr)
+        filter.las(omr)
+        var visadeCache = false
+        if let cd = Server.lasCache(DagJSON.self, "api/dag", omrade: omr),
+           let ck = Server.lasCache(KartaJSON.self, "api/karta", omrade: omr) {
+            tillampa(cd, ck, omr: omr)
+            visadeCache = true
+        } else {
+            laddar = true
+            meddelande = "Laddar kartan"
+        }
+
         while !Task.isCancelled {
             do {
-                async let d = Server.hamta(DagJSON.self, "api/dag", omrade: omr)
-                async let k = Server.hamta(KartaJSON.self, "api/karta", omrade: omr)
-                let (dj, kj) = try await (d, k)
+                async let d = Server.hamtaCachat(DagJSON.self, "api/dag", omrade: omr)
+                async let k = Server.hamtaCachat(KartaJSON.self, "api/karta", omrade: omr)
+                let (dr, kr) = try await (d, k)
                 guard omr == omrade else { return }
-                dag = Dag(dj, omrade: omr)
-                filter.las(omr)
-                karta = Karta(kj)
-                live = [:]
-                liveHamtad = nil
-                valt = nil
-                markerad = nil
-                minPosition = nil
-                rakaTysta()
-                hem(animerat: false)
+                if !visadeCache || !dr.oforandrad || !kr.oforandrad {
+                    tillampa(dr.varde, kr.varde, omr: omr)
+                }
+                laddar = false
                 meddelande = nil
-                // Startargumentet -oppnaHallplats <namn> öppnar en hållplats, för skärmbilder.
-                if let h = UserDefaults.standard.string(forKey: "oppnaHallplats"), dag?.stannar.contains(h) == true {
-                    valt = .hallplats(h)
-                }
-                if let p = vantandePosition {
-                    vantandePosition = nil
-                    await hittad(p)
-                }
+                await efterLaddning()
                 return
             } catch {
-                meddelande = "Kunde inte hämta kartan. \(error.localizedDescription) Försöker igen."
+                guard omr == omrade else { return }
+                laddar = false
+                if visadeCache {
+                    tillfalligt("Visar sparad karta — \(Server.feltext(error).lowercased())")
+                    await efterLaddning()
+                    return
+                }
+                meddelande = "Kunde inte hämta kartan. \(Server.feltext(error)) Försöker igen."
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
     }
 
-    /// Realtiden var femte sekund, så länge appen är öppen.
+    private func tillampa(_ dj: DagJSON, _ kj: KartaJSON, omr: String) {
+        dag = Dag(dj, omrade: omr)
+        karta = Karta(kj)
+        live = [:]
+        liveHamtad = nil
+        if vantandeFortsattning == nil && vantandeHallplats == nil { valt = nil }
+        markerad = nil
+        minPosition = nil
+        rakaTysta()
+        hem(animerat: false)
+    }
+
+    private func efterLaddning() async {
+        // Startargumentet -oppnaHallplats <namn> öppnar en hållplats, för skärmbilder.
+        if let h = UserDefaults.standard.string(forKey: "oppnaHallplats"), dag?.stannar.contains(h) == true {
+            valt = .hallplats(h)
+        }
+        if let h = vantandeHallplats {
+            vantandeHallplats = nil
+            oppnaHallplats(h)
+        }
+        if vantandeFortsattning != nil {
+            await hamtaLive()
+            avslutaFortsattning()
+        }
+        if let p = vantandePosition {
+            vantandePosition = nil
+            await hittad(p)
+        }
+    }
+
+    /// Realtiden var femte sekund, bara när appen är aktiv och i live-läge.
     func liveLoop() async {
         while !Task.isCancelled {
-            await hamtaLive()
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if aktiv && foljer && dag != nil {
+                await hamtaLive()
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            } else {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
         }
     }
 
@@ -248,6 +377,7 @@ final class AppModell {
             }
             live = nya
             liveHamtad = Date().addingTimeInterval(-(j.alder ?? 0))
+            if vantandeFortsattning != nil { avslutaFortsattning() }
             // Ny dag eller ny karta på servern: hämta om.
             if (j.dag.map { $0 != dag.datum } ?? false) || (j.layout.map { $0 != dag.layout } ?? false) {
                 await ladda()
@@ -257,12 +387,15 @@ final class AppModell {
         }
     }
 
-    /// Har appen legat i bakgrunden länge hämtas allt om när den kommer tillbaka.
+    /// Pausar uppdatering i bakgrunden och hämtar nytt läge direkt när man kommer tillbaka.
     func bakgrund(_ dold: Bool) {
+        aktiv = !dold
         if dold { doldSedan = Date(); return }
         if let d = doldSedan, Date().timeIntervalSince(d) > 30 * 60 {
             doldSedan = nil
             Task { await ladda() }
+        } else if foljer && (liveHamtad == nil || Date().timeIntervalSince(liveHamtad!) > 4) {
+            Task { await hamtaLive() }
         }
     }
 
@@ -281,12 +414,19 @@ final class AppModell {
 
     var minK: Double {
         guard let karta, storlek.width > 0 else { return 0.05 }
-        return min(storlek.width / karta.storlek.width, storlek.height / karta.storlek.height) * 0.95
+        return min(storlek.width / karta.storlek.width, storlek.height / karta.storlek.height) * 0.92
     }
 
     func begransa(_ v: Vy) -> Vy {
         var v = v
         v.k = max(minK, min(minK * 40, v.k))
+        guard let karta, storlek.width > 0 else { return v }
+        let minX = -storlek.width * 0.65 / v.k
+        let maxX = karta.storlek.width - storlek.width * 0.35 / v.k
+        if minX <= maxX { v.x = min(maxX, max(minX, v.x)) }
+        let minY = -storlek.height * 0.65 / v.k
+        let maxY = karta.storlek.height - storlek.height * 0.35 / v.k
+        if minY <= maxY { v.y = min(maxY, max(minY, v.y)) }
         return v
     }
 
@@ -294,32 +434,49 @@ final class AppModell {
         let forra = storlek
         storlek = s
         if forra == .zero { hem(animerat: false) } else {
-            vy.x += (forra.width - s.width) / 2 / vy.k
-            vy.y += (forra.height - s.height) / 2 / vy.k
+            vy = begransa(Vy(x: vy.x + (forra.width - s.width) / 2 / vy.k,
+                             y: vy.y + (forra.height - s.height) / 2 / vy.k, k: vy.k))
         }
     }
 
     func skarm(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - vy.x) * vy.k, y: (p.y - vy.y) * vy.k) }
 
     /// Tillbaka till områdets mitt, som när appen startar.
-    /// Kartan börjar så nära att hållplatsernas namn syns, kring hållplatsen
-    /// med flest avgångar.
+    /// Kartan börjar så nära att hållplatsernas namn är lättlästa kring navet.
     func hem(animerat: Bool = true) {
         guard let karta, storlek.width > 0 else { return }
         let storlekar = karta.namn.map(\.storlek).sorted()
         let typisk = storlekar.isEmpty ? 0 : storlekar[storlekar.count / 2]
-        let k = typisk > 0 ? max(minK, min(minK * 40, 6.5 / typisk))
+        let k = typisk > 0 ? max(minK, min(minK * 40, 8.0 / typisk))
             : max(minK, min(storlek.width, storlek.height) / (karta.storlek.width * 0.5))
         let navet = dag?.avgangar.max { $0.value.count < $1.value.count }?.key
         let m = dag?.stationer.first { $0.namn == navet }?.p ?? karta.mitt
-        let mal = Vy(x: m.x - storlek.width / 2 / k, y: m.y - storlek.height / 2 / k, k: k)
+        let mal = begransa(Vy(x: m.x - storlek.width / 2 / k, y: m.y - storlek.height / 2 / k, k: k))
         if animerat { animera(till: mal) } else { vy = mal }
     }
 
     /// Zoomar faktor gånger kring punkten p på skärmen, räknat från utsnittet start.
     func zooma(_ faktor: Double, kring p: CGPoint, fran start: Vy) -> Vy {
         let k2 = max(minK, min(minK * 40, start.k * faktor))
-        return Vy(x: start.x + p.x / start.k - p.x / k2, y: start.y + p.y / start.k - p.y / k2, k: k2)
+        return begransa(Vy(x: start.x + p.x / start.k - p.x / k2, y: start.y + p.y / start.k - p.y / k2, k: k2))
+    }
+
+    /// Mjuk tröghet efter att fingret släpper ett svep.
+    func glid(hastighet: CGSize) {
+        var vx = hastighet.width / 60, vy_ = hastighet.height / 60
+        guard hypot(vx, vy_) > 1.2 else { return }
+        flygning?.cancel()
+        flygerTill = Date().addingTimeInterval(0.7)
+        flygning = Task { @MainActor in
+            while !Task.isCancelled && hypot(vx, vy_) > 0.35 {
+                let ny = begransa(Vy(x: vy.x - vx / vy.k, y: vy.y - vy_ / vy.k, k: vy.k))
+                if ny == vy { break }
+                vy = ny
+                vx *= 0.90
+                vy_ *= 0.90
+                try? await Task.sleep(nanoseconds: 16_000_000)
+            }
+        }
     }
 
     /// Flyger till en ruta på kartan, med plats för panelerna.
@@ -327,16 +484,27 @@ final class AppModell {
         guard storlek.width > 0 else { return }
         let w = max(ruta.width, 1), h = max(ruta.height, 1)
         let k = max(minK, min(maxK, min((storlek.width - 80) / w, (storlek.height - 320) / h)))
-        animera(till: Vy(x: ruta.midX - storlek.width / 2 / k, y: ruta.midY - storlek.height * 0.45 / k, k: k))
+        animera(till: begransa(Vy(x: ruta.midX - storlek.width / 2 / k, y: ruta.midY - storlek.height * 0.45 / k, k: k)))
+    }
+
+    func oppnaHallplats(_ namn: String) {
+        guard let dag else { return }
+        valt = .hallplats(namn)
+        haptik += 1
+        if let s = dag.stationer.first(where: { $0.namn == namn }) {
+            let k = max(vy.k, 1.8)
+            animera(till: begransa(Vy(x: s.p.x - storlek.width / 2 / k, y: s.p.y - storlek.height * 0.35 / k, k: k)))
+        }
     }
 
     func animera(till mal: Vy) {
+        let mal = begransa(mal)
         flygning?.cancel()
-        flygerTill = Date().addingTimeInterval(0.6)
+        flygerTill = Date().addingTimeInterval(0.55)
         let start = vy, t0 = Date(), w = storlek.width, h = storlek.height
         flygning = Task { @MainActor in
             while !Task.isCancelled {
-                let f = min(1, Date().timeIntervalSince(t0) / 0.6), e = f * f * (3 - 2 * f)
+                let f = min(1, Date().timeIntervalSince(t0) / 0.55), e = f * f * (3 - 2 * f)
                 let k = exp(log(start.k) + (log(mal.k) - log(start.k)) * e)
                 let cx0 = start.x + w / 2 / start.k, cy0 = start.y + h / 2 / start.k
                 let cx1 = mal.x + w / 2 / mal.k, cy1 = mal.y + h / 2 / mal.k
@@ -350,6 +518,86 @@ final class AppModell {
     func avbrytFlygning() {
         flygning?.cancel()
         flygerTill = .distantPast
+    }
+
+    // MARK: Byta karta & följa över gränser (t.ex. tåg Kungsbacka ↔ Göteborg)
+
+    func sokOmrade(for hallplats: String, slag: Fordonstyp?) async -> [OmradeVal] {
+        let nyckel = "\(hallplats)|\(omrade)|\(slag?.rawValue ?? "")"
+        if let c = hittaCache[nyckel] { return c }
+        var fraga = ["hallplats": hallplats, "exkl": omrade]
+        if let slag { fraga["slag"] = slag.rawValue }
+        let svar = await Server.hitta(fraga)
+        hittaCache[nyckel] = svar
+        return svar
+    }
+
+    func bytaTillHallplats(_ namn: String, slag: Fordonstyp?) async {
+        let kandidater = await sokOmrade(for: namn, slag: slag)
+        guard let forsta = kandidater.first else {
+            tillfalligt("\(namn) finns inte på någon annan karta.")
+            return
+        }
+        vantandeHallplats = namn
+        omrade = forsta.nyckel
+        tillfalligt("Byter till \(forsta.namn)")
+    }
+
+    /// Byter till ett annat område och väljer/följer samma vagn eller tåg där.
+    func bytaOchFolj(till nyttOmrade: String, vagnId: String, akMed: Bool) {
+        guard let vi = vagnInfo(vagnId), let tur = vi.tur, let dag else {
+            omrade = nyttOmrade
+            return
+        }
+        let linjeNamn = vi.linje?.namn ?? dag.linjer[tur.linje].namn
+        let ref: String? = vagnId.hasPrefix("t") ? nil : vagnId
+        vantandeFortsattning = Fortsattning(ref: ref, linje: linjeNamn, mot: vi.mot, start: tur.start, folj: akMed)
+        folj = nil
+        omrade = nyttOmrade
+    }
+
+    private func avslutaFortsattning() {
+        guard let f = vantandeFortsattning, let dag else { return }
+        // 1. Försök hitta exakt samma fordon via Västtrafiks ref i realtid.
+        if let ref = f.ref, live[ref] != nil {
+            vantandeFortsattning = nil
+            valt = .vagn(ref)
+            if f.folj { akMed(ref) } else if let lg = lage(av: ref, t: nu()) {
+                flygTill(CGRect(x: lg.xy.x - 80, y: lg.xy.y - 80, width: 160, height: 160), maxK: 1.8)
+            }
+            return
+        }
+        // 2. Matcha på linje och ungefär samma starttid i tidtabellen.
+        let t = nu()
+        let bast = dag.turer.filter { tur in
+            let l = dag.linjer[tur.linje].namn
+            return (l == f.linje || (dag.linjer[tur.linje].typ == .tag && f.linje == "Tåg"))
+                && abs(tur.start - f.start) < 120
+                && t >= tur.start - 60 && t <= tur.slut + 300
+        }.min { abs($0.start - f.start) < abs($1.start - f.start) }
+        if let tur = bast {
+            let liveId = live.values.first { $0.tur == tur.index }?.ref
+            let id = liveId ?? "t\(tur.index)"
+            vantandeFortsattning = nil
+            valt = .vagn(id)
+            if f.folj { akMed(id) } else if let lg = lage(av: id, t: t) {
+                flygTill(CGRect(x: lg.xy.x - 80, y: lg.xy.y - 80, width: 160, height: 160), maxK: 1.8)
+            }
+        } else if liveHamtad != nil {
+            vantandeFortsattning = nil
+        }
+    }
+
+    /// Nästa hållplats längs turen som ligger utanför nuvarande karta (om någon).
+    func nastaUtanfor(_ tur: Tur, t: Double, f: Double) -> String? {
+        guard let dag else { return nil }
+        let tt = t - f, n = tur.stopp.count
+        let nasta = tt < tur.start ? 0 : (0..<n).first { tt <= tur.avg[$0] } ?? (n - 1)
+        for i in nasta..<n {
+            let namn = dag.namn[tur.stopp[i]]
+            if !dag.stationer.contains(where: { $0.namn == namn }) { return namn }
+        }
+        return nil
     }
 
     // MARK: Åk med
@@ -367,6 +615,7 @@ final class AppModell {
     /// Åk med vagnen (eller sluta, med nil): kartan flyger dit och följer den sedan.
     func akMed(_ id: String?) {
         folj = id
+        haptik += 1
         guard let id, let lg = lage(av: id, t: nu()) else { return }
         Ljud.signal(sparvagn: fordonstyp(id) == .sparvagn)
         flygTill(CGRect(x: lg.xy.x - 60, y: lg.xy.y - 60, width: 120, height: 120), maxK: 2.2)
@@ -379,15 +628,19 @@ final class AppModell {
     }
 
     /// Kartan glider efter vagnen, och klockan ringer när den lämnar en hållplats.
-    /// Vagnen hålls mitt i det som syns av kartan, ovanför kortet.
+    /// Lämnar vagnen kartan (t.ex. ett tåg över kommungränsen) hoppar appen
+    /// automatiskt vidare till nästa karta och fortsätter följa.
     private func borjaFolja() {
         foljning?.cancel()
         guard let id = folj else { return }
         let sparvagn = fordonstyp(id) == .sparvagn
         foljning = Task { @MainActor in
             var stod: Bool?
+            var sokteByte = false
             while !Task.isCancelled, folj == id {
-                if let lg = lage(av: id, t: nu()) {
+                let t = nu()
+                if let lg = lage(av: id, t: t) {
+                    sokteByte = false
                     let star = lg.star != nil
                     if stod == true && !star { Ljud.signal(sparvagn: sparvagn) }
                     stod = star
@@ -397,7 +650,17 @@ final class AppModell {
                         var ny = vy
                         ny.x += (lg.xy.x - mal.x / vy.k - vy.x) * 0.06
                         ny.y += (lg.xy.y - mal.y / vy.k - vy.y) * 0.06
-                        vy = ny
+                        vy = begransa(ny)
+                    }
+                } else if !sokteByte, let vi = vagnInfo(id), let tur = vi.tur,
+                          t - vi.f >= tur.start && t - vi.f < tur.slut - 15,
+                          let nasta = nastaUtanfor(tur, t: t, f: vi.f) {
+                    sokteByte = true
+                    let kandidater = await sokOmrade(for: nasta, slag: vi.linje?.typ)
+                    if let nytt = kandidater.first, folj == id {
+                        tillfalligt("Följer vidare i \(nytt.namn)")
+                        bytaOchFolj(till: nytt.nyckel, vagnId: id, akMed: true)
+                        return
                     }
                 }
                 try? await Task.sleep(nanoseconds: 16_000_000)
@@ -520,6 +783,7 @@ final class AppModell {
     /// En avgång på tavlan: visa vagnen och flyg dit, om den syns på kartan.
     func valjAvgang(_ a: Avgang, t: Double) {
         valt = .vagn(a.id)
+        haptik += 1
         guard let dag else { return }
         let tur = dag.turer[a.tur]
         if let lg = dag.lage(tur, min(tur.slut, max(tur.start, t - a.sen))) {
@@ -530,25 +794,28 @@ final class AppModell {
     // MARK: Tryck
 
     /// En vagn mitt under fingret går först, sedan ett hållplatsnamn, sedan en
-    /// vagn en bit bort och sist den närmaste hållplatsen.
-    func tryck(_ p: CGPoint) {
+    /// vagn en bit bort och sist den närmaste hållplatsen. Returnerar true om
+    /// något träffades.
+    @discardableResult
+    func tryck(_ p: CGPoint) -> Bool {
         var bast: Fordon?, bd = 26.0
         for f in synliga {
             let d = avstand(f, till: p)
             if d < bd { bd = d; bast = f }
         }
-        if let b = bast, bd < 16 { valt = .vagn(b.id); ovanKortet(p); return }
-        if let namn = namnVid(p) { valt = .hallplats(namn); ovanKortet(p); return }
-        if let b = bast { valt = .vagn(b.id); ovanKortet(p); return }
+        if let b = bast, bd < 16 { valt = .vagn(b.id); haptik += 1; ovanKortet(p); return true }
+        if let namn = namnVid(p) { valt = .hallplats(namn); haptik += 1; ovanKortet(p); return true }
+        if let b = bast { valt = .vagn(b.id); haptik += 1; ovanKortet(p); return true }
         if let dag {
             var namn: String?, bd2 = max(22, 9 * vy.k)
             for s in dag.stationer where !s.namn.contains("Vändslinga") && !filter.gomd(hallplats: s.namn, i: dag) {
                 let q = skarm(s.p), d = hypot(q.x - p.x, q.y - p.y)
                 if d < bd2 { bd2 = d; namn = s.namn }
             }
-            if let namn { valt = .hallplats(namn); ovanKortet(p); return }
+            if let namn { valt = .hallplats(namn); haptik += 1; ovanKortet(p); return true }
         }
         valt = nil
+        return false
     }
 
     /// Hur långt från punkten p på skärmen fordonet är. Inzoomat ritas det som ett
@@ -586,6 +853,7 @@ final class AppModell {
 
     func valjLinje(_ namn: String) {
         markerad = markerad == namn ? nil : namn
+        haptik += 1
         if let m = markerad, let r = dag?.linjeRuta[m] { folj = nil; flygTill(r, maxK: 2.5) }
     }
 
@@ -595,7 +863,7 @@ final class AppModell {
     func tillfalligt(_ text: String) {
         platsMeddelande = text
         Task {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(3.5))
             if platsMeddelande == text { platsMeddelande = nil }
         }
     }
@@ -621,17 +889,47 @@ final class AppModell {
             .min { $0.avstand < $1.avstand }
     }
 
-    /// Är man långt från alla hållplatser i området provas de andra områdena,
-    /// och appen byter till det där man är.
+    /// Avstånd i meter från en koordinat till en områdesruta [syd, väst, nord, öst].
+    private static func avstand(_ p: CLLocation, till ruta: [Double]) -> Double {
+        guard ruta.count == 4 else { return .infinity }
+        let lat = min(max(p.coordinate.latitude, ruta[0]), ruta[2])
+        let lon = min(max(p.coordinate.longitude, ruta[1]), ruta[3])
+        return p.distance(from: CLLocation(latitude: lat, longitude: lon))
+    }
+
+    /// Är man långt från hållplatserna i området kollas områdenas rutor direkt
+    /// lokalt (eller via /api/hitta) utan att ladda ner några andra tidtabeller.
     private func hittad(_ p: CLLocation) async {
         guard let dag else { vantandePosition = p; return }
         let har = narmast(p, i: dag)
         if (har?.avstand ?? .infinity) > 3000 {
-            for o in omraden where o.nyckel != omrade {
-                guard let dj = try? await Server.hamta(DagJSON.self, "api/dag", omrade: o.nyckel) else { continue }
-                if let dar = narmast(p, i: Dag(dj, omrade: o.nyckel)), dar.avstand < (har?.avstand ?? .infinity), dar.avstand < 3000 {
+            if !dag.omradeRutor.isEmpty {
+                var bastNyckel: String?
+                var bastAvstand = Double.infinity
+                var bastMitt = Double.infinity
+                for (nyckel, r) in dag.omradeRutor where nyckel != omrade && r.count == 4 {
+                    let avst = Self.avstand(p, till: r)
+                    guard avst < 5000 else { continue }
+                    let mitt = p.distance(from: CLLocation(latitude: (r[0] + r[2]) / 2, longitude: (r[1] + r[3]) / 2))
+                    if avst < bastAvstand || (avst == bastAvstand && mitt < bastMitt) {
+                        bastNyckel = nyckel
+                        bastAvstand = avst
+                        bastMitt = mitt
+                    }
+                }
+                if let nyckel = bastNyckel, bastAvstand < (har?.avstand ?? .infinity) {
                     vantandePosition = p
-                    omrade = o.nyckel
+                    omrade = nyckel
+                    return
+                }
+            } else {
+                let nara = await Server.hitta([
+                    "lat": String(format: "%.5f", p.coordinate.latitude),
+                    "lon": String(format: "%.5f", p.coordinate.longitude),
+                ])
+                if let forsta = nara.first, forsta.nyckel != omrade {
+                    vantandePosition = p
+                    omrade = forsta.nyckel
                     return
                 }
             }
@@ -645,11 +943,14 @@ final class AppModell {
             return
         }
         minPosition = n.namn
-        platsMeddelande = n.avstand > 3000
-            ? "Närmast är \(n.namn), \(String(format: "%.0f", n.avstand / 1000)) km bort."
-            : nil
-        animera(till: Vy(x: s.p.x - storlek.width / 2 / max(vy.k, 2.2), y: s.p.y - storlek.height * 0.35 / max(vy.k, 2.2),
-                         k: max(vy.k, 2.2)))
+        if n.avstand > 3000 {
+            let km = Int((n.avstand / 1000).rounded()).formatted(.number.locale(Locale(identifier: "sv_SE")))
+            platsMeddelande = "Närmast är \(n.namn), \(km) km bort."
+        } else {
+            platsMeddelande = nil
+        }
+        let k = max(vy.k, 2.2)
+        animera(till: begransa(Vy(x: s.p.x - storlek.width / 2 / k, y: s.p.y - storlek.height * 0.35 / k, k: k)))
         valt = .hallplats(n.namn)
     }
 }

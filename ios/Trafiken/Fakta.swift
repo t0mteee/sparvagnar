@@ -1,13 +1,14 @@
 import SwiftUI
 
 /// Visste du? Fakta ur dagens tidtabell, som på sidan (web/index.html, byggFakta).
-/// Fet stil skrivs med ** som i Markdown.
+/// Fet stil skrivs med ** som i Markdown, men tolkas säkert utan att brytas av
+/// specialtecken i hållplatsnamn.
 enum Fakta {
-    static func lista(_ dag: Dag, ute: Int) -> [String] {
+    static func statiska(_ dag: Dag) -> [String] {
         let turer = dag.turer
         guard !turer.isEmpty else { return [] }
         let tal = { (n: Int) in n.formatted(.number.locale(Locale(identifier: "sv_SE"))) }
-        let namn = { (t: Tur) in dag.namn[t.stopp[0]] }
+        let namn = { (t: Tur) in t.stopp.first.map { dag.namn[$0] } ?? "" }
         var ut: [String] = []
         ut.append("Idag gör alla \(dag.ord.flera) **\(tal(turer.count)) turer** här.")
         if let (hpl, lista) = dag.avgangar.max(by: { $0.value.count < $1.value.count }) {
@@ -34,10 +35,15 @@ enum Fakta {
             ut.append("Idag stannar inga \(dag.ord.flera) vid **\(n) \(n == 1 ? "hållplats" : "hållplatser")**, "
                 + "till exempel **\(forsta)**. De är gråa på kartan.")
         }
-        if ute > 0 {
-            ut.append("Just nu är **\(ute) \(ute == 1 ? dag.ord.ental : dag.ord.flera)** ute.")
-        }
         return ut
+    }
+
+    static func text(_ rad: String, farg: Color) -> Text {
+        let delar = rad.components(separatedBy: "**")
+        return delar.enumerated().reduce(Text("")) { acc, item in
+            let bit = Text(item.element).foregroundColor(farg)
+            return acc + (item.offset.isMultiple(of: 2) ? bit : bit.bold())
+        }
     }
 }
 
@@ -45,31 +51,51 @@ enum Fakta {
 struct FaktaRad: View {
     @Environment(AppModell.self) private var app
     @State private var nr = Int.random(in: 0..<100)
+    @State private var lista: [String] = []
 
     var body: some View {
         let tema = app.tema
         if let dag = app.dag {
-            let lista = Fakta.lista(dag, ute: app.antalUte)
-            if !lista.isEmpty {
-                Button { withAnimation(.snappy) { nr += 1 } } label: {
-                    (Text("Visste du? ").bold().foregroundColor(tema.signal)
-                        + Text(.init(lista[nr % lista.count])).foregroundColor(tema.text))
-                        .font(.subheadline)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(tema.panel, in: RoundedRectangle(cornerRadius: 12))
-                        .contentTransition(.opacity)
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: 720)
-                .accessibilityHint("Visar nästa")
-                .task(id: nr) {
-                    try? await Task.sleep(for: .seconds(15))
-                    withAnimation(.snappy) { nr += 1 }
+            let alla = app.antalUte > 0
+                ? lista + ["Just nu är **\(app.antalUte) \(app.antalUte == 1 ? dag.ord.ental : dag.ord.flera)** ute."]
+                : lista
+            Group {
+                if !alla.isEmpty {
+                    HStack(alignment: .center, spacing: 8) {
+                        Button { withAnimation(.snappy) { nr += 1 } } label: {
+                            (Text("Visste du? ").bold().foregroundColor(tema.signal)
+                                + Fakta.text(alla[nr % alla.count], farg: tema.text))
+                                .font(.subheadline)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentTransition(.opacity)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Visar nästa")
+                        Button { withAnimation(.snappy) { app.visaFakta = false } } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(tema.muted)
+                                .frame(width: 24, height: 24)
+                                .background(tema.knapp, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Dölj Visste du?")
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(tema.rule.opacity(0.6)))
+                    .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                    .frame(maxWidth: 720)
+                    .task(id: nr) {
+                        try? await Task.sleep(for: .seconds(15))
+                        withAnimation(.snappy) { nr += 1 }
+                    }
                 }
             }
+            .onAppear { lista = Fakta.statiska(dag) }
+            .onChange(of: dag.omrade + dag.datum) { lista = Fakta.statiska(dag) }
         }
     }
 }

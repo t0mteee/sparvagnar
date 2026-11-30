@@ -5,7 +5,7 @@ import SwiftUI
 // MARK: - Serverns JSON (server/resa.py)
 
 /// En hållplats, adress eller plats att resa från eller till.
-struct ResPlats: Decodable, Identifiable, Equatable {
+struct ResPlats: Codable, Identifiable, Equatable {
     let id: String
     let namn: String
     let typ: String
@@ -50,13 +50,21 @@ struct ResDel: Decodable, Equatable, Identifiable {
     let fran: ResPunktEllerNamn
     let till: ResPunktEllerNamn
 
-    var id: String { "\(index ?? -1)\(typ)\(fran.namn)" }
+    var id: String { "\(index ?? -1)\(typ)\(fran.namn)\(till.namn)" }
     var gang: Bool { typ == "gang" }
+
+    var fordonstyp: Fordonstyp {
+        switch slag {
+        case "buss": return .buss
+        case "tag": return .tag
+        case "bat": return .bat
+        default: return .sparvagn
+        }
+    }
 
     var bricka: Linje {
         let f = farg ?? "#8a97a6", l = Color.ljushet(hex: f)
-        let typ: Fordonstyp = slag == "buss" ? .buss : slag == "tag" ? .tag : .sparvagn
-        return Linje(namn: linje ?? "?", farg: Color(hex: f), text: Color(hex: text ?? "#ffffff"), typ: typ,
+        return Linje(namn: linje ?? "?", farg: Color(hex: f), text: Color(hex: text ?? "#ffffff"), typ: fordonstyp,
                      ljus: l > 0.9, mork: l < 0.25)
     }
 }
@@ -92,12 +100,12 @@ struct ResForslag: Decodable, Equatable, Identifiable {
     let installd: Bool
     let delar: [ResDel]
 
-    var id: String { (ref ?? "") + (avgang ?? "") }
+    var id: String { (ref ?? "") + (avgang ?? "") + (ankomst ?? "") }
     var farder: [ResDel] { delar.filter { !$0.gang } }
 }
 
-struct ResDetaljer: Decodable {
-    struct Del: Decodable {
+struct ResDetaljer: Decodable, Equatable {
+    struct Del: Decodable, Equatable {
         let index: Int?
         let stopp: [Stopp]
     }
@@ -184,6 +192,8 @@ final class Resplan {
     var text = ""
     var traffar: [ResPlats] = []
     var letar = false
+    /// De fem senast valda platserna, sparade lokalt på telefonen.
+    var senaste: [ResPlats] = []
 
     var nar: Nar = .nu
     var tid = Date()
@@ -191,6 +201,7 @@ final class Resplan {
 
     var forslag: [ResForslag] = []
     var hamtar = false
+    var hamtarSenare = false
     var fel: String?
     var valt: ResForslag?
     var detaljer: ResDetaljer?
@@ -198,25 +209,43 @@ final class Resplan {
     var minPlatsText: String?
 
     @ObservationIgnored private var sokning: Task<Void, Never>?
+    @ObservationIgnored private var resSokning: Task<Void, Never>?
     @ObservationIgnored private var plats = Plats()
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: "senasteResPlatser"),
+           let sparade = try? JSONDecoder().decode([ResPlats].self, from: data) {
+            senaste = sparade
+        }
+    }
+
+    private func sparaSenaste(_ p: ResPlats) {
+        senaste.removeAll { $0.id == p.id }
+        senaste.insert(p, at: 0)
+        if senaste.count > 6 { senaste = Array(senaste.prefix(6)) }
+        if let data = try? JSONEncoder().encode(senaste) {
+            UserDefaults.standard.set(data, forKey: "senasteResPlatser")
+        }
+    }
 
     /// Det som ritas på kartan: valt förslag, annars inget.
     var paKartan: ResForslag? { valt }
 
     func borja(fran p: ResPlats?) {
-        if let p { fran = p }
+        if let p { fran = p; sparaSenaste(p) }
         valt = nil
         detaljer = nil
         if till == nil { soker = .till; text = "" }
-        Task { await sok() }
+        schemalaggSok()
     }
 
     func borja(till p: ResPlats) {
         till = p
+        sparaSenaste(p)
         valt = nil
         detaljer = nil
         soker = nil
-        Task { await sok() }
+        schemalaggSok()
     }
 
     func skriv(_ s: String) {
@@ -237,15 +266,19 @@ final class Resplan {
 
     func valj(_ p: ResPlats) {
         if soker == .fran { fran = p; minPlatsText = nil } else { till = p }
+        sparaSenaste(p)
         soker = nil
         text = ""
         traffar = []
-        Task { await sok() }
+        schemalaggSok()
     }
 
     func byt() {
         (fran, till) = (till, fran)
-        Task { await sok() }
+        soker = nil
+        valt = nil
+        detaljer = nil
+        schemalaggSok()
     }
 
     /// Hållplatsen närmast en punkt, helst den som heter namn.
@@ -280,7 +313,7 @@ final class Resplan {
                         self.minPlatsText = nil
                         self.fran = n
                         if self.soker == .fran { self.soker = nil; self.text = "" }
-                        await self.sok()
+                        self.schemalaggSok()
                     } else {
                         self.minPlatsText = "Hittade ingen hållplats nära dig."
                     }
@@ -289,26 +322,61 @@ final class Resplan {
         }
     }
 
+    /// Startar en ny sökning och avbryter en eventuell pågående, med valfri debounce.
+    func schemalaggSok(debounce: Bool = false) {
+        resSokning?.cancel()
+        resSokning = Task {
+            if debounce {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            await sok()
+        }
+    }
+
     func sok() async {
         guard let fran, let till else { forslag = []; return }
-        Telemetri.signal("Resa.sokt", ["nar": "\(nar)"])
+        let sNar = nar, sTid = tid, sFramme = framme
+        Telemetri.signal("Resa.sokt", ["nar": "\(sNar)"])
         hamtar = true
         fel = nil
         var fraga = ["fran": fran.id, "till": till.id]
-        if nar == .vald {
-            fraga["tid"] = ISO8601DateFormatter().string(from: tid)
-            fraga["avser"] = framme ? "ankomst" : "avgang"
+        if sNar == .vald {
+            fraga["tid"] = ISO8601DateFormatter().string(from: sTid)
+            fraga["avser"] = sFramme ? "ankomst" : "avgang"
         }
         do {
             let svar = try await ResServer.hamta(ResaSvar.self, "api/resa", fraga)
-            guard fran == self.fran, till == self.till else { return }
+            guard !Task.isCancelled, fran == self.fran, till == self.till,
+                  sNar == self.nar, sTid == self.tid, sFramme == self.framme else { return }
             forslag = svar.forslag
             if svar.forslag.isEmpty { fel = "Hittade ingen resa. Prova en annan tid." }
         } catch {
+            guard !Task.isCancelled else { return }
             forslag = []
-            fel = error.localizedDescription
+            fel = (error as? ResFel)?.errorDescription ?? Server.feltext(error)
         }
         hamtar = false
+    }
+
+    /// Hämtar fler resor efter det senaste förslaget i listan.
+    func hamtaSenare() async {
+        guard let fran, let till, !hamtarSenare,
+              let sista = forslag.last, let d = ResTid.datum(sista.avgang) else { return }
+        hamtarSenare = true
+        let nasta = d.addingTimeInterval(60)
+        let fraga = [
+            "fran": fran.id, "till": till.id,
+            "tid": ISO8601DateFormatter().string(from: nasta),
+            "avser": "avgang",
+        ]
+        if let svar = try? await ResServer.hamta(ResaSvar.self, "api/resa", fraga),
+           fran == self.fran, till == self.till {
+            let befintliga = Set(forslag.map(\.id))
+            let nya = svar.forslag.filter { !befintliga.contains($0.id) }
+            forslag.append(contentsOf: nya)
+        }
+        hamtarSenare = false
     }
 
     func visa(_ f: ResForslag) {
@@ -362,7 +430,7 @@ private struct ResSok: View {
                     falt(.fran, "Från", plan.fran, tema)
                     falt(.till, "Till", plan.till, tema)
                 }
-                Button { plan.byt() } label: {
+                Button { plan.byt(); app.haptik += 1 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                         .font(.system(size: 16, weight: .semibold))
                         .frame(width: 40, height: 40)
@@ -415,6 +483,17 @@ private struct ResSok: View {
             if plan.soker == .fran {
                 rad(ikon: "location.fill", farg: Color(red: 0.16, green: 0.52, blue: 1), "Närmast mig", nil) { plan.franMig() }
             }
+            if plan.text.trimmingCharacters(in: .whitespaces).count < 2, !plan.senaste.isEmpty {
+                Text("Senaste")
+                    .font(.caption.weight(.semibold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(tema.muted)
+                    .padding(.top, 8)
+                    .padding(.bottom, 2)
+                ForEach(plan.senaste) { p in
+                    rad(ikon: "clock", farg: tema.muted, p.kort, p.kommun) { plan.valj(p) }
+                }
+            }
             ForEach(plan.traffar) { p in
                 rad(ikon: p.ikon, farg: tema.muted, p.kort, p.kommun) { plan.valj(p) }
             }
@@ -465,10 +544,10 @@ private struct ResSok: View {
         }
         .onChange(of: plan.nar) {
             if plan.nar == .vald && plan.tid < Date() { plan.tid = Date() }
-            Task { await plan.sok() }
+            plan.schemalaggSok()
         }
-        .onChange(of: plan.framme) { Task { await plan.sok() } }
-        .onChange(of: plan.tid) { Task { await plan.sok() } }
+        .onChange(of: plan.framme) { plan.schemalaggSok() }
+        .onChange(of: plan.tid) { plan.schemalaggSok(debounce: true) }
     }
 
     @ViewBuilder private func resultat(_ tema: Tema) -> some View {
@@ -479,29 +558,34 @@ private struct ResSok: View {
         } else if plan.fran != nil, plan.till != nil {
             VStack(spacing: 8) {
                 ForEach(plan.forslag) { f in
-                    Button { plan.visa(f); visaPaKartan(f) } label: { ForslagRad(forslag: f) }
+                    Button {
+                        plan.visa(f)
+                        app.haptik += 1
+                        app.kortStort = false
+                        ResLinje.flyg(f, plan: plan, app: app)
+                    } label: { ForslagRad(forslag: f) }
                         .buttonStyle(.plain)
                 }
-                Button { Task { await plan.sok() } } label: {
-                    Label("Uppdatera", systemImage: "arrow.clockwise").font(.subheadline.weight(.semibold))
+                HStack(spacing: 16) {
+                    Button { plan.schemalaggSok() } label: {
+                        Label("Uppdatera", systemImage: "arrow.clockwise").font(.subheadline.weight(.semibold))
+                    }
+                    if !plan.forslag.isEmpty {
+                        Button { Task { await plan.hamtaSenare() } } label: {
+                            if plan.hamtarSenare {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Label("Senare avgångar", systemImage: "clock.arrow.circlepath").font(.subheadline.weight(.semibold))
+                            }
+                        }
+                        .disabled(plan.hamtarSenare)
+                    }
                 }
                 .foregroundStyle(tema.signal)
                 .padding(.top, 2)
             }
             .opacity(plan.hamtar ? 0.5 : 1)
         }
-    }
-
-    /// Hela resan i den övre delen av skärmen, ovanför kortet.
-    private func visaPaKartan(_ f: ResForslag) {
-        // Kortet krymper, så att resan syns på kartan ovanför.
-        app.kortStort = false
-        guard let r = ResLinje.ruta(f, plan: plan, dag: app.dag), app.storlek.width > 0 else { return }
-        let w = app.storlek.width, bred = w >= 700
-        let topp = 150.0, botten = bred ? app.storlek.height - 40 : app.storlek.height * 0.45
-        let vanster = bred ? 450.0 : 30, hoger = w - 70
-        let k = max(app.minK, min(2, min((hoger - vanster) / max(r.width, 1), (botten - topp) / max(r.height, 1))))
-        app.animera(till: Vy(x: r.midX - (vanster + hoger) / 2 / k, y: r.midY - (topp + botten) / 2 / k, k: k))
     }
 }
 
@@ -583,6 +667,7 @@ private struct ResDetalj: View {
     @Environment(Resplan.self) private var plan
     let forslag: ResForslag
     @State private var oppna = Set<String>()
+    @State private var annatOmrade: OmradeVal?
 
     var body: some View {
         let tema = app.tema, f = forslag
@@ -600,6 +685,25 @@ private struct ResDetalj: View {
             if f.installd {
                 Text("Någon del av resan är inställd. Välj en annan resa.").bold().foregroundStyle(.red)
             }
+            if let omr = annatOmrade {
+                Button {
+                    app.omrade = omr.nyckel
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "map.fill").foregroundStyle(tema.signal)
+                        Text("Visa resan på kartan \(omr.namn)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(tema.text)
+                        Spacer()
+                        Image(systemName: "arrow.right").font(.caption.weight(.bold)).foregroundStyle(tema.muted)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 38)
+                    .background(tema.knapp, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tema.rule))
+                }
+                .buttonStyle(.plain)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(f.delar) { d in
                     if d.gang { gang(d, tema) } else { fard(d, tema) }
@@ -611,6 +715,17 @@ private struct ResDetalj: View {
                     Text(ResTid.klocka(f.ankomst)).font(.system(.subheadline, design: .monospaced).weight(.bold))
                 }
                 .padding(.top, 6)
+            }
+        }
+        .onChange(of: plan.detaljer) {
+            if plan.detaljer != nil { ResLinje.flyg(f, plan: plan, app: app) }
+        }
+        .task(id: "\(f.id)|\(app.omrade)") {
+            if ResLinje.ruta(f, plan: plan, dag: app.dag) == nil, let forsta = f.farder.first {
+                let kandidater = await app.sokOmrade(for: kort(forsta.fran.namn), slag: forsta.fordonstyp)
+                annatOmrade = kandidater.first
+            } else {
+                annatOmrade = nil
             }
         }
     }
@@ -758,6 +873,16 @@ private struct ResDetalj: View {
         else { return nil }
         return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     }
+
+    /// Flyger kartan så att hela resan syns ovanför detaljkortet.
+    static func flyg(_ f: ResForslag, plan: Resplan, app: AppModell) {
+        guard let r = ruta(f, plan: plan, dag: app.dag), app.storlek.width > 0 else { return }
+        let w = app.storlek.width, bred = w >= 700
+        let topp = 130.0, botten = bred ? app.storlek.height - 40 : app.storlek.height * 0.46
+        let vanster = bred ? 450.0 : 30, hoger = w - 70
+        let k = max(app.minK, min(2, min((hoger - vanster) / max(r.width, 1), (botten - topp) / max(r.height, 1))))
+        app.animera(till: Vy(x: r.midX - (vanster + hoger) / 2 / k, y: r.midY - (topp + botten) / 2 / k, k: k))
+    }
 }
 
 /// Lagret på kartan med den valda resan.
@@ -801,7 +926,7 @@ struct ResLager: View {
 // MARK: - Vägarna in
 
 extension Resplan {
-    /// Knappen uppe till höger: från den valda hållplatsen, annars den närmaste.
+    /// Från den valda hållplatsen, annars den närmaste.
     func oppna(_ app: AppModell) {
         let fore = app.valt
         app.valt = .resa

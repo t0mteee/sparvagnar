@@ -6,6 +6,7 @@ struct KartVy: View {
     @Environment(AppModell.self) private var app
     @State private var drarFran: Vy?
     @State private var zoomarFran: Vy?
+    @State private var senastTomtTryck: (Date, CGPoint)?
 
     var body: some View {
         GeometryReader { geo in
@@ -17,10 +18,19 @@ struct KartVy: View {
             .contentShape(Rectangle())
             .gesture(drag)
             .simultaneousGesture(zoom)
-            .onTapGesture(count: 2, coordinateSpace: .local) { p in
-                app.animera(till: app.zooma(2, kring: p, fran: app.vy))
+            .onTapGesture(count: 1, coordinateSpace: .local) { p in
+                if app.tryck(p) {
+                    senastTomtTryck = nil
+                } else {
+                    let nu = Date()
+                    if let (tid, q) = senastTomtTryck, nu.timeIntervalSince(tid) < 0.35, hypot(p.x - q.x, p.y - q.y) < 44 {
+                        senastTomtTryck = nil
+                        app.animera(till: app.zooma(2, kring: p, fran: app.vy))
+                    } else {
+                        senastTomtTryck = (nu, p)
+                    }
+                }
             }
-            .onTapGesture(count: 1, coordinateSpace: .local) { p in app.tryck(p) }
             .onAppear { app.satStorlek(geo.size) }
             .onChange(of: geo.size) { _, ny in app.satStorlek(ny) }
         }
@@ -32,9 +42,14 @@ struct KartVy: View {
                 guard zoomarFran == nil else { return }
                 if drarFran == nil { drarFran = app.vy; app.avbrytFlygning(); app.pekar = true }
                 guard let s = drarFran else { return }
-                app.vy = Vy(x: s.x - v.translation.width / s.k, y: s.y - v.translation.height / s.k, k: s.k)
+                app.vy = app.begransa(Vy(x: s.x - v.translation.width / s.k, y: s.y - v.translation.height / s.k, k: s.k))
             }
-            .onEnded { _ in drarFran = nil; app.pekar = false }
+            .onEnded { v in
+                let kanGlida = zoomarFran == nil && drarFran != nil
+                drarFran = nil
+                app.pekar = false
+                if kanGlida { app.glid(hastighet: v.velocity) }
+            }
     }
 
     private var zoom: some Gesture {
@@ -141,7 +156,9 @@ private struct Fordonslager: View {
     var body: some View {
         let vy = app.vy, tema = app.tema, natt = app.natt, markerad = app.markerad
         let valt = app.valt, minPosition = app.minPosition
-        TimelineView(.animation) { tl in
+        let doldAvKort = app.storlek.width < 700 && app.kortStort && (valt == .sok || valt == .resa)
+        let pausad = !app.aktiv || doldAvKort || (!app.foljer && app.fart == 0)
+        TimelineView(.animation(paused: pausad)) { tl in
             Canvas { ctx, size in
                 guard let dag = app.dag else { return }
                 let t = app.nu(tl.date)

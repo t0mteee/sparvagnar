@@ -28,7 +28,8 @@ from realtid import API, Vasttrafik
 
 VAGAR = ("/api/platser", "/api/resa", "/api/resa/detaljer")
 CACHE_S = {"platser": 3600, "nara": 600, "resa": 30, "detaljer": 30}
-MAX_CACHE = 300
+MAX_CACHE = 1000
+MAX_ANROP_MIN = 60     # högst så här många ocachade sökningar per IP och minut
 TYPER = {"stoparea": "hallplats", "address": "adress", "pointofinterest": "plats", "metastation": "hallplats"}
 SLAG = {"tram": "sparvagn", "bus": "buss", "train": "tag", "ferry": "bat", "taxi": "taxi"}
 GID = re.compile(r"^\d{16}$")
@@ -199,12 +200,27 @@ def forenkla_plats(p):
 
 
 class Resor:
-    def __init__(self, nyckel, hemlighet):
-        self.vt = Vasttrafik(nyckel, hemlighet) if nyckel and hemlighet else None
+    def __init__(self, nyckel, hemlighet, vt=None):
+        self.vt = vt if vt is not None else (Vasttrafik(nyckel, hemlighet) if nyckel and hemlighet else None)
         self.cache = {}
+        self.takt = {}
         self.lock = threading.Lock()
 
-    def _hamta(self, vag, params, slag):
+    def _kolla_takt(self, ip):
+        if not ip:
+            return
+        nu = time.time()
+        with self.lock:
+            tider = [t for t in self.takt.get(ip, ()) if nu - t < 60]
+            if len(tider) >= MAX_ANROP_MIN:
+                self.takt[ip] = tider
+                raise Fel(429, "För många sökningar på en gång. Vänta en liten stund.")
+            tider.append(nu)
+            self.takt[ip] = tider
+            if len(self.takt) > 500:
+                self.takt = {k: v for k, v in self.takt.items() if v and nu - v[-1] < 60}
+
+    def _hamta(self, vag, params, slag, ip=""):
         if not self.vt:
             raise Fel(503, "Reseplaneringen är inte igång på servern.")
         q = urllib.parse.urlencode(params, doseq=True)
@@ -213,6 +229,7 @@ class Resor:
             hit = self.cache.get(nyckel)
             if hit and time.time() - hit[0] < CACHE_S[slag]:
                 return hit[1]
+        self._kolla_takt(ip)
         for forsok in range(2):
             req = urllib.request.Request(f"{API}/pr/v4{vag}?{q}", headers={
                 "Authorization": f"Bearer {self.vt._token()}", "Accept": "application/json"})
@@ -222,7 +239,7 @@ class Resor:
                 break
             except urllib.error.HTTPError as e:
                 if e.code == 401 and forsok == 0:
-                    self.vt.token = None
+                    self.vt.nollstall_token()
                     continue
                 if e.code in (400, 404):
                     raise Fel(400, "Västtrafik hittade ingen resa med de valen.")
@@ -237,7 +254,7 @@ class Resor:
             self.cache[nyckel] = (time.time(), svar)
         return svar
 
-    def platser(self, f):
+    def platser(self, f, ip=""):
         if "lat" in f and "lon" in f:
             try:
                 lat, lon = float(f["lat"]), float(f["lon"])
@@ -246,13 +263,13 @@ class Resor:
             # Avrundat till ungefär 100 meter, så att cachen träffar.
             svar = self._hamta("/locations/by-coordinates", {
                 "latitude": round(lat, 3), "longitude": round(lon, 3), "radiusInMeters": 1500,
-                "limit": 8, "types": "stoparea"}, "nara")
+                "limit": 8, "types": "stoparea"}, "nara", ip=ip)
         else:
             q = " ".join(f.get("q", "").split())[:60]
             if len(q) < 2:
                 return {"platser": []}
             svar = self._hamta("/locations/by-text", {
-                "q": q, "limit": 10, "types": ["stoparea", "address", "pointofinterest"]}, "platser")
+                "q": q, "limit": 10, "types": ["stoparea", "address", "pointofinterest"]}, "platser", ip=ip)
         lista = [forenkla_plats(p) for p in svar.get("results") or []]
         return {"platser": [p for p in lista if p]}
 
@@ -265,7 +282,7 @@ class Resor:
         else:
             raise Fel(400, "Välj var resan ska börja och sluta.")
 
-    def resa(self, f):
+    def resa(self, f, ip=""):
         params = {"limit": 6}
         self._plats("origin", f.get("fran", ""), params)
         self._plats("destination", f.get("till", ""), params)
@@ -279,26 +296,26 @@ class Resor:
             # Hel minut, så att cachen träffar.
             params["dateTime"] = d.replace(second=0, microsecond=0).isoformat()
             params["dateTimeRelatesTo"] = "arrival" if f.get("avser") == "ankomst" else "departure"
-        svar = self._hamta("/journeys", params, "resa")
+        svar = self._hamta("/journeys", params, "resa", ip=ip)
         return {"forslag": [forenkla_resa(r) for r in svar.get("results") or []]}
 
-    def detaljer(self, f):
+    def detaljer(self, f, ip=""):
         ref = f.get("ref", "")
         if not ref or len(ref) > 4000:
             raise Fel(400, "Fel på resan.")
         svar = self._hamta(f"/journeys/{urllib.parse.quote(ref, safe='')}/details",
-                           {"includes": ["servicejourneycalls"]}, "detaljer")
+                           {"includes": ["servicejourneycalls"]}, "detaljer", ip=ip)
         return forenkla_detaljer(svar)
 
-    def svara(self, vag, fraga):
+    def svara(self, vag, fraga, ip=""):
         """(kod, JSON) för ett anrop till en av VAGAR."""
         f = {k: v[0] for k, v in urllib.parse.parse_qs(fraga).items()}
         try:
             if vag == "/api/platser":
-                return 200, self.platser(f)
+                return 200, self.platser(f, ip=ip)
             if vag == "/api/resa":
-                return 200, self.resa(f)
-            return 200, self.detaljer(f)
+                return 200, self.resa(f, ip=ip)
+            return 200, self.detaljer(f, ip=ip)
         except Fel as e:
             return e.kod, {"fel": str(e)}
         except Exception as e:  # noqa: BLE001

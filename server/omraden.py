@@ -47,6 +47,10 @@ OMRADEN = {
                                  (57.58, 11.72, 57.86, 12.15), ALLA, ("bus", "ferry", "train"), bara=stadsbuss),
                           positioner=[(57.58, 11.72, 57.72, 11.95), (57.72, 11.72, 57.86, 11.95),
                                       (57.58, 11.95, 57.72, 12.15), (57.72, 11.95, 57.86, 12.15)]),
+    # Pendel- och regiontåg i hela Västra Götaland på en gemensam karta (syns så snart layout/tag/ byggts).
+    "tag": dict(omrade("Tåg i Västra Götaland", "layout/tag",
+                       (57.25, 11.20, 59.10, 14.30), tidtabell.TAG, ("train",), bara=None),
+                positioner=[(57.25, 11.20, 58.10, 14.30), (58.10, 11.20, 59.10, 14.30)]),
     "kungsbacka": omrade("Kungsbacka", "layout/kungsbacka", (57.29, 11.85, 57.56, 12.42), bara=None),
     "molndal": omrade("Mölndal och Härryda", "layout/molndal", (57.56, 11.95, 57.68, 12.20)),
     "partille": omrade("Partille", "layout/partille", (57.71, 12.05, 57.78, 12.25)),

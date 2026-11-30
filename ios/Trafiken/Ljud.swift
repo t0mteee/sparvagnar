@@ -9,8 +9,10 @@ enum Ljud {
     private static var spelare: AVAudioPlayer?
     private static let klocka = wav(ding(antal: 2))
     private static let tuta = wav(tut(antal: 2))
+    static var pa = true
 
     static func signal(sparvagn: Bool) {
+        guard pa else { return }
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
         spelare = try? AVAudioPlayer(data: sparvagn ? klocka : tuta)
         spelare?.play()
