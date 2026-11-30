@@ -1,10 +1,10 @@
-# Trafiken för iOS
+# Vagnkollen (Trafiken) för iOS
 
 En riktig app för kartan, skriven i Swift och SwiftUI (iOS 17 och senare).
 Den ritar linjekartan och vagnarna själv och hämtar allt från samma server som
-sidan (`server/`): `/api/dag`, `/api/live` och `/api/karta`, och för
-reseplaneringen `/api/platser` och `/api/resa`. Nycklarna till
-Västtrafik och Trafiklab stannar på servern.
+sidan (`server/`): `/api/dag`, `/api/live`, `/api/karta` (cachade lokalt med
+`ETag`), `/api/hitta`, samt `/api/platser` och `/api/resa` för reseplaneringen.
+Nycklarna till Västtrafik och Trafiklab stannar på servern.
 
 ## Bygga
 
@@ -20,43 +20,27 @@ open Trafiken.xcodeproj
 ```
 
 `Konfig/Lokal.xcconfig` checkas inte in: där står serverns adress, appens
-bundle-id och ditt utvecklarteam. Utan den pratar appen med en server på
-`localhost:8125`, vilket fungerar i simulatorn när servern körs på samma Mac.
-
-Från kommandoraden, för simulatorn:
-
-```
-xcodebuild -project Trafiken.xcodeproj -scheme Trafiken \
-  -destination 'platform=iOS Simulator,name=iPhone 16' build
-```
+bundle-id, utvecklarteam och eventuellt `TELEMETRYDECK_APP_ID`. Utan den pratar
+appen med en server på `localhost:8125`.
 
 ## Filerna
 
-- `Modell.swift`: serverns JSON och dagens tidtabell färdig att räkna med.
+- `Modell.swift`: serverns JSON (inkl. `omradeRutor` och `/api/hitta`) och dagens tidtabell.
+- `Server.swift`: nätverksanrop, lokal `ETag`-diskcache för karta/tidtabell och vänliga svenska feltexter.
 - `Lage.swift`: var en tur är vid en viss tid, samma räkning som sidan.
-- `AppModell.swift`: område, klocka, realtid, kartans utsnitt, val, Åk med och min position.
-- `KartVy.swift`: kartan och vagnarna, ritade med SwiftUI Canvas.
-- `Vyer.swift`: appen, panelerna och kortet med vagn eller avgångar.
-- `Tema.swift`: dag och natt, och linjeskylten.
-- `Resa.swift`: reseplaneringen, med kortet, förslagen och resan på kartan.
-- `Filter.swift`: vilka slags fordon och linjer som syns, och menyn med områdena.
-- `Ljud.swift`: spårvagnsklockan och tutan när man åker med, samma ljud som sidan.
-- `Start.swift`: startsidan (planera en resa eller livekartan, och var) och inställningarna.
-- `Telemetri.swift`: anonym statistik via TelemetryDeck, bara om `TELEMETRYDECK_APP_ID` står i `Lokal.xcconfig`.
-- `Fakta.swift`: Visste du?, fakta ur dagens tidtabell som på sidan.
+- `AppModell.swift`: område, klocka, realtid, kartutsnitt med begränsad panorering och glidtröghet, val, favoriter, Åk med (inkl. automatisk överlämning över kartgränser) och snabb platsmatchning.
+- `KartVy.swift`: kartan och vagnarna i SwiftUI Canvas, med pausad animering i bakgrunden och tydlig förseningskapsel.
+- `Vyer.swift`: huvudvyn som öppnar direkt på livekartan, slimmad toppanel, sök-/rese-pill, hållplatssök med favoriter/knutpunkter, kompakt vagnkort med Åk med till höger, expanderbart helskärmskort och avgångstavla.
+- `Tema.swift`: dag och natt, samt linjeskylten.
+- `Resa.swift`: reseplaneringen med snabblista för favoritresmål, senaste platser, senare avgångar, resedetaljer och resan ritad på kartan.
+- `Filter.swift`: vilka slags fordon och linjer som syns, samt områdesmenyn (inkl. "Där jag är").
+- `Ljud.swift`: spårvagnsklockan och tutan när man åker med (av/på i Inställningar).
+- `Start.swift`: inställningarna (Automatiskt/Dag/Natt-tema, ljud, kartreglage och Om Vagnkollen).
+- `Telemetri.swift`: anonym användningsstatistik via TelemetryDeck (EU, ingen spårning), bara om `TELEMETRYDECK_APP_ID` står i `Lokal.xcconfig`.
+- `Fakta.swift`: Visste du?, fakta ur dagens tidtabell med stängningsknapp.
 
-## Min position
+## App Store
 
-Knappen med pilen letar upp hållplatsen närmast dig i verkligheten, markerar
-den på kartan och visar dess avgångar. Är du närmare ett annat område byter
-appen dit.
-
-## Planera en resa
-
-Knappen med vägen överst bland knapparna uppe till höger öppnar
-reseplaneringen i kortet längst ner. Från är den valda hållplatsen, annars
-hållplatsen närmast dig. Till skriver man in och väljer bland förslagen.
-Tiden är nu, eller ett valt datum och klockslag då man vill åka eller vara
-framme. Ett tryck på ett förslag visar delresorna med hållplatser och tider
-och ritar resan på kartan där linjerna finns. Hållplatsens tavla har
-knapparna "Res härifrån" och "Res hit".
+Se `AppStore/texter.md` för svenska och engelska texter, integritetsdeklaration
+(App Privacy / TelemetryDeck), granskningsanteckningar och uppladdningschecklista,
+samt `AppStore/integritet.md` för integritetspolicyn.

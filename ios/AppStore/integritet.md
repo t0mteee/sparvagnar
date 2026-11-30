@@ -28,9 +28,10 @@ https://telemetrydeck.com/privacy/.
 
 ## Vad appen sparar på telefonen
 
-Dina val, som område, filter, tema, ljud, favorithållplatser, senaste sökta
-platser, samt en lokal kopia av kartan och dagens tidtabell så att appen startar
-snabbt. Allt stannar på telefonen och försvinner om du tar bort appen.
+Dina val, som område, filter, tema, ljud, favorithållplatser, din snabblista
+med favoritresmål, senaste sökta platser, samt en lokal kopia av kartan och
+dagens tidtabell så att appen startar snabbt. Allt stannar på telefonen och
+försvinner om du tar bort appen.
 
 ## Vad appen inte gör
 

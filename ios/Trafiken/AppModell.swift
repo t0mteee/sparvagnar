@@ -646,7 +646,7 @@ final class AppModell {
                     stod = star
                     if !pekar && Date() > flygerTill && storlek.width > 0 {
                         let w = storlek.width, h = storlek.height, bred = w >= 700, kort = valt != nil
-                        let mal = CGPoint(x: bred && kort ? (440 + w) / 2 : w / 2, y: kort && !bred ? h * 0.38 : h / 2)
+                        let mal = CGPoint(x: bred && kort ? (440 + w) / 2 : w / 2, y: kort && !bred ? h * 0.42 : h / 2)
                         var ny = vy
                         ny.x += (lg.xy.x - mal.x / vy.k - vy.x) * 0.06
                         ny.y += (lg.xy.y - mal.y / vy.k - vy.y) * 0.06

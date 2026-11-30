@@ -89,13 +89,16 @@ Servern (`server/`) är Python med bara standardbiblioteket:
 - `realtid.py` hämtar positionerna och kopplar varje vagn till sin tur: samma
   linje och skylt, och den tur där positionen ligger längs spåret närmast i
   tid. Skillnaden blir vagnens försening.
-- `server.py` serverar sidan (`web/index.html`), områdets karta och tre
-  API-anrop: `/api/dag`, `/api/live` och `/api/status`. Kartan och de två
-  första tar `?omrade=` (`goteborg` är standard).
+- `server.py` serverar sidan (`web/index.html`), områdets karta och
+  API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta` och
+  `/api/status`. Kartan och `/api/dag` skickar `ETag` och `Cache-Control` för
+  snabb lokal cache, och realtiden hämtas parallellt per aktivt område.
 - `omraden.py` anger områdena: vilka slags fordon, rutan de avgränsas av,
-  vilka linjer och var kartan ligger.
+  vilka linjer och var kartan ligger (inklusive förberett `tag`-område för
+  en gemensam regiontågskarta när `layout/tag/` byggs med LOOM).
 - `vektor.py` gör om kartan till vektordata för iOS-appen, på `/api/karta`.
-- `resa.py` planerar resor med Västtrafiks Planera Resa v4, se nedan.
+- `resa.py` planerar resor med Västtrafiks Planera Resa v4 (med cache och
+  taktbegränsning per IP), se nedan.
 
 ### Planera en resa
 

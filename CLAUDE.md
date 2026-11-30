@@ -17,9 +17,12 @@ en Claude-session som kör i den här mappen på servern.
   `layout/<område>/`. Ett filter väljer slag av fordon och linjer.
 - Varje område bygger sin egen dagliga tidtabell ur samma GTFS-fil, ett i
   taget, ungefär en halv minut var.
-- iOS-appen ligger i `ios/` (Swift, SwiftUI, XcodeGen) och byggs på en Mac med
-  Xcode, inte på servern. Serverns adress står i `ios/Konfig/Lokal.xcconfig`,
-  som inte checkas in.
+- iOS-appen (**Vagnkollen**) ligger i `ios/` (Swift, SwiftUI, XcodeGen) och
+  byggs på en Mac med Xcode, inte på servern. Den öppnar direkt på livekartan,
+  cachar karta/tidtabell med `ETag`, stöder hållplatssök, favoriter, snabblista
+  för resmål och överlämning av tåg/fordon mellan områdeskartor via `/api/hitta`.
+  Serverns adress står i `ios/Konfig/Lokal.xcconfig`, som inte checkas in.
+  App Store-texter (sv/en) och integritetspolicy finns i `ios/AppStore/`.
 - Reseplanering på sidan och i appen: `server/resa.py` går vidare till
   Västtrafiks Planera Resa v4 (`/api/platser`, `/api/resa`), `web/resa.js`
   och `ios/Trafiken/Resa.swift`. Kräver bara `git pull` och omstart på servern.

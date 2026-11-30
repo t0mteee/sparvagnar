@@ -26,10 +26,10 @@ struct Huvudvy: View {
         // Bred skärm: kortet till vänster. Stor skärm: plats för både kortet och
         // dockan. Annars tar kortet dockans plats så länge det är öppet.
         let bred = yta.width >= 700, stor = bred && yta.height >= 700
-        // Medan man söker resa eller hållplats tar kortet hela skärmen (på bred skärm vänsterkanten).
-        let helskarm = ((app.valt == .resa && resplan.valt == nil) || app.valt == .sok) && app.kortStort
+        // Uppdraget kort fyller hela skärmen (på bred skärm hela vänsterkanten).
+        let helskarm = app.valt != nil && app.kortStort
         // Uppdraget kort på en smal skärm får platsen som panelerna uppe tar.
-        let utanTopp = helskarm || (app.valt != nil && app.kortStort && !bred)
+        let utanTopp = helskarm && !bred
         ZStack(alignment: .top) {
             KartVy().ignoresSafeArea()
             VStack(spacing: 8) {
@@ -58,7 +58,12 @@ struct Huvudvy: View {
                 }
                 Spacer(minLength: 0)
                 if let v = app.valt {
-                    let andel = stor ? 0.55 : app.folj != nil ? 0.33 : 0.44
+                    let andel: Double = {
+                        if stor { return 0.50 }
+                        if app.folj != nil { return 0.24 }
+                        if case .vagn = v { return 0.29 }
+                        return 0.42
+                    }()
                     KortPanel(valt: v, maxHojd: bred && !stor ? yta.height : yta.height * andel, fyll: helskarm)
                         .frame(maxWidth: bred ? 420 : 720)
                         .frame(maxWidth: .infinity, alignment: bred ? .leading : .center)
@@ -332,14 +337,22 @@ private struct KortPanel: View {
                 Capsule()
                     .fill(tema.rule)
                     .frame(width: 40, height: 5)
-                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .frame(maxWidth: .infinity, minHeight: 36)
                     .contentShape(Rectangle())
                     .onTapGesture { withAnimation(.snappy) { app.kortStort.toggle() } }
                     .gesture(greppa)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(stort ? "Mindre kort" : "Större kort")
-                HStack {
+                    .accessibilityLabel(stort ? "Mindre kort" : "Helskärm")
+                HStack(spacing: 6) {
                     Spacer()
+                    Button { withAnimation(.snappy) { app.kortStort.toggle() } } label: {
+                        Image(systemName: stort ? "chevron.down" : "chevron.up")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(tema.muted)
+                            .frame(width: 28, height: 28)
+                            .background(tema.knapp, in: Circle())
+                    }
+                    .accessibilityLabel(stort ? "Mindre kort" : "Visa i helskärm")
                     Button { app.valt = nil } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 12, weight: .bold))
@@ -347,9 +360,9 @@ private struct KortPanel: View {
                             .frame(width: 28, height: 28)
                             .background(tema.knapp, in: Circle())
                     }
-                    .padding(.trailing, 10)
                     .accessibilityLabel("Stäng")
                 }
+                .padding(.trailing, 10)
             }
             ScrollView {
                 Kort(valt: valt)
@@ -622,7 +635,10 @@ private struct VagnKort: View {
             HStack(alignment: .center, spacing: 10) {
                 if let l = vi.linje { Bricka(linje: l, storlek: 22) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("mot \(vi.mot)").font(.title3.weight(.semibold)).lineLimit(1)
+                    Text(vi.mot)
+                        .font(.title3.weight(.semibold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
                     let typText = vi.linje.map(app.typnamn).flatMap { $0 == vi.linje?.namn ? nil : $0 }
                     let kalla = app.folj == id ? "Du åker med" : vi.live ? "Live" : "Tidtabell"
                     Text([typText, kalla].compactMap { $0 }.joined(separator: " · "))
