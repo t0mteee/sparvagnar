@@ -1,6 +1,6 @@
 # Vagnkollen i App Store — uppladdningsguide & texter
 
-Allt nedan går att klistra in direkt i App Store Connect (både på **Svenska** och **English (U.S.) / English (U.K.)**).
+Butiksnamnet gäller endast App Store. På hemskärmen heter appen Vagnkollen. Användningen av Västtrafik i namnet kräver godkännande enligt [Apples regel 4.1(c)](https://developer.apple.com/app-store/review/guidelines/#copycats). Reservnamn om det saknas är **Vagnkollen – Spårvagn & buss** med undertiteln **Göteborg – livekarta & tider**.
 
 ---
 
@@ -8,141 +8,157 @@ Allt nedan går att klistra in direkt i App Store Connect (både på **Svenska**
 
 | Fält | Värde |
 |---|---|
-| Namn | Vagnkollen |
+| Namn | Vagnkollen för Västtrafik |
 | Primärt språk | Svenska |
 | Sekundärt språk (valfritt) | English (U.S.) |
 | Kategori (primär) | Navigering (*Navigation*) |
 | Kategori (sekundär) | Resor (*Travel*) |
 | Pris | Gratis (*Free*) |
-| Åldersgräns | 4+ (svara Nej på alla frågor; välj **inte** *Made for Kids*) |
-| Bundle ID | Det i `Konfig/Lokal.xcconfig` |
-| Version / Build | 1.0 (Build 2) |
-| Upphovsrätt | `2026 <ditt namn>` |
-| Integritetspolicy (URL) | `https://github.com/t0mteee/sparvagnar/blob/main/ios/AppStore/integritet.md` |
+| Åldersgräns | Låt Apple beräkna åldern (förväntat 4+). Välj No för funktioner som saknas, None för innehållstyper som saknas och Not Applicable under Age Categories and Override. |
+| Bundle ID | `se.rahbari.trafiken` (matchar `Konfig/Lokal.xcconfig`) |
+| SKU | `vagnkollen-ios` (förslag; använd det som redan valdes när apposten skapades) |
+| Version / Build | 1.1 (Build 3) |
+| Upphovsrätt | `2026 Saman Rahbari` |
+| Integritetspolicy (URL) | `https://raw.githubusercontent.com/t0mteee/sparvagnar/main/ios/AppStore/integritet.md` |
 | Support-URL | `https://github.com/t0mteee/sparvagnar/issues` |
 | Export Compliance (Kryptering) | Hanteras automatiskt via `ITSAppUsesNonExemptEncryption = false` i `Info.plist` (bara standard-HTTPS). |
 | Innehållsrättigheter | Innehåller öppen data under CC0 1.0 (Västtrafik & Trafiklab). Kartlayouten är egenproducerad. |
 
 ---
 
-## 2. Texter på Svenska (sv)
+## 2. Svenska
 
-### Underrubrik (27 / 30 tecken)
+### Namn i App Store
 ```
-Livekarta och reseplanerare
+Vagnkollen för Västtrafik
 ```
 
-### Kampanjtext (161 / 170 tecken)
+### Undertitel
 ```
-Se spårvagnar, bussar, tåg och båtar röra sig live på en tydlig linjekarta. Åk med en vagn, se avgångar, spara favoriter och planera din resa i Västra Götaland.
+Spårvagn & buss i Göteborg
+```
+
+### Sökord
+```
+tåg,båt,livekarta,realtid,avgångar,hållplats,tidtabell,reseplanerare,karta,borås,pendel
+```
+
+### Kampanjtext
+```
+Var är min spårvagn? Följ den på kartan, se nästa avgång från din favorit direkt när du öppnar appen och planera resor i Göteborg och Västsverige.
 ```
 
 ### Beskrivning
 ```
-Vagnkollen visar kollektivtrafiken i Göteborg och Västra Götaland på en tydlig linjekarta där spårvagnar, bussar, tåg och båtar rör sig i realtid.
+Står du på Brunnsparken och väntar på femman? Sök på linjen eller tryck på en spårvagn på kartan. Se vart den är på väg, om den är försenad och vilka hållplatser den har kvar.
 
-LIVEKARTA I REALTID
-• Följ spårvagnar, bussar, tåg och båtar på väg i tretton områden — från Göteborg och Kungsbacka till Borås, Trollhättan, Uddevalla, Lidköping och Skövde.
-• Tryck på en hållplats för att se avgångstavlan i realtid och stjärnmarkera dina favorithållplatser.
-• Sök direkt efter hållplatser på kartan eller hitta hållplatsen närmast dig.
-• Tryck på ett fordon för att se destination, försening och kommande hållplatser.
-• Åk med en vagn eller ett tåg så följer kartan med — även automatiskt vidare till nästa områdeskarta över kommungränsen — och klockan ringer vid avgång.
-• Filtrera vilka fordonsslag och linjer som syns på kartan.
+Vagnkollen visar Västtrafiks spårvagnar, bussar, tåg och båtar på linjekartor över Göteborg, Kungsbacka, Borås och fler orter i Västsverige.
 
-PLANERA EN RESA
-• Sök från din position, en hållplats, adress eller plats.
-• Spara dina vanligaste resmål i en snabblista för snabb sökning med ett tryck.
-• Välj avgångs- eller ankomsttid, se byten, gångsträckor, förseningar och bläddra till senare avgångar.
-• Följ den valda resan direkt utritad på linjekartan.
+NÄSTA AVGÅNG
+• Stjärnmärk din hållplats så ser du nästa avgångar direkt på kartan.
+• Svep mellan dina favoriter eller tryck för att öppna hela avgångstavlan.
+• Hitta hållplatsen närmast dig med hjälp av din position.
 
-KUL OCH ANPASSNINGSBART
-• "Visste du?" med rolig fakta ur dagens tidtabell.
-• Slå på tidsspolning i inställningarna för att se hela dagens trafik i upp till 60× fart.
-• Följer automatiskt dag- och nattläge (eller lås till ljust/mörkt tema) samt möjlighet att stänga av ljudet.
+FÖLJ TRAFIKEN
+• Sök efter hållplatser och linjer i alla trafikområden.
+• Välj Åk med så följer kartan fordonet längs färden.
+• Filtrera vilka linjer och fordon som syns. Välj ljust eller mörkt tema.
 
-Vagnkollen är en oberoende app gjord av en privatperson och är inte ansluten till Västtrafik. Tidtabeller och realtidsdata kommer från Västtrafiks och Trafiklabs öppna data (CC0).
+PLANERA RESAN
+• Sök mellan hållplatser, adresser och platser.
+• Välj när du vill åka eller vara framme.
+• Jämför restider, byten och gångsträckor. Se den valda resan på kartan.
+• Spara vanliga resmål i en snabblista.
+
+Kartorna visar beräknade lägen längs linjerna. När realtidsuppgifter saknas används tidtabellen. Trafikuppgifterna kommer från Västtrafiks och Trafiklabs öppna data.
 ```
 
-### Nyckelord (96 / 100 tecken)
+### Nyheter i 1.1
 ```
-spårvagn,buss,tåg,båt,göteborg,kollektivtrafik,avgångar,tidtabell,realtid,karta,resa,hållplats
-```
-*(Använd inte varumärken som "Västtrafik" bland nyckelorden.)*
-
-### Nyheter / TestFlight-notering (sv)
-```
-Första versionen av Vagnkollen: livekarta för tretton områden i Västra Götaland, hållplatssök, favoriter, snabblista för resmål, Åk med (även över kartgränser) och reseplanerare.
+• Se nästa avgångar från din favorithållplats direkt på kartan. Svep för att byta favorit.
+• Sök på ett linjenummer eller en hållplats i ett annat område utan att först byta karta.
+• Se vilka avgångar som bygger på tidtabellen när realtidsuppgifter saknas.
+• Hitta senare avgångar även efter längre uppehåll i trafiken.
+• Vi har också förbättrat reseplaneringen när uppkopplingen är svag.
 ```
 
----
+## 3. English (optional storefront localization)
 
-## 3. Texter på Engelska (en-US / en-GB)
-
-### Subtitle (26 / 30 chars)
+### Name
 ```
-Live Transit Map & Planner
+Vagnkollen för Västtrafik
 ```
 
-### Promotional Text (165 / 170 chars)
+### Subtitle
 ```
-Watch trams, buses, trains and ferries move live on a crisp transit map. Ride along with any vehicle, check departures, save favorites and plan trips in West Sweden.
+Gothenburg tram & bus map
+```
+
+### Keywords
+```
+train,ferry,sweden,transit,departures,timetable,realtime,trip,planner,stops,live,travel,rail,commute
+```
+
+### Promotional Text
+```
+Where’s your tram? Follow it on the map, check departures from your favorite stop and plan journeys in Gothenburg and West Sweden. The app is in Swedish.
 ```
 
 ### Description
 ```
-Vagnkollen brings public transit in Gothenburg and West Sweden (Västra Götaland) to life on a clean schematic map where trams, buses, trains and ferries glide between stops in real time.
+Waiting for the number 5 at Brunnsparken? Search for the line or tap a tram on the map to see its destination, delays and upcoming stops.
 
-LIVE TRANSIT MAP
-• Watch trams, buses, trains and ferries moving across thirteen areas — from Gothenburg and Kungsbacka to Borås, Trollhättan, Uddevalla, Lidköping and Skövde.
-• Tap any stop to view live departures and star your favorite stops.
-• Search directly for stops on the map or jump to the stop closest to you.
-• Tap any vehicle to see its destination, delay and upcoming stops.
-• Tap "Ride along" (Åk med) to follow a tram, bus or train on the map — even automatically handing off across neighboring area maps — with a gentle tram bell on departure.
-• Filter by transport mode or individual lines.
+Vagnkollen shows Västtrafik trams, buses, trains and ferries on schematic maps of Gothenburg, Kungsbacka, Borås and other parts of West Sweden. The interface is in Swedish.
 
-TRIP PLANNER
-• Plan trips from your current location, any stop, address or place.
-• Star frequent destinations to build a one-tap quick list.
-• Choose departure or arrival time, inspect transfers, walking segments and delays, and load later departures.
-• View your selected route drawn directly on the transit map.
+NEXT DEPARTURES
+• Star a stop to see departures on the map as soon as you open the app.
+• Swipe between favorites or tap to see the full departure board.
+• Find the nearest stop using your location.
 
-PLAYFUL & CUSTOMIZABLE
-• Daily transit fun facts ("Visste du?") computed from today's schedule.
-• Optional time-scrubbing controls in Settings to watch the whole day's traffic at up to 60× speed.
-• Automatic system light/dark theme (or manual Day/Night) and sound toggle.
+FOLLOW A VEHICLE
+• Search for stops and lines across all map areas.
+• Tap Åk med to follow a vehicle along its route.
+• Filter lines and transport modes and choose a light or dark theme.
 
-Vagnkollen is an independent app made by an individual developer and is not affiliated with or endorsed by Västtrafik. Schedules and realtime data come from Västtrafik's and Trafiklab's open APIs (CC0).
+PLAN YOUR JOURNEY
+• Search for stops, addresses and places.
+• Set a departure or arrival time and compare travel times, transfers and walking distances.
+• View the route on the map and save frequent destinations.
+
+Vehicle positions are estimates along schematic routes. When live data is unavailable, the app uses scheduled times. Transit data comes from Västtrafik and Trafiklab.
 ```
 
-### Keywords (99 / 100 chars)
+### What's New in 1.1
 ```
-tram,bus,train,ferry,gothenburg,sweden,transit,departures,timetable,realtime,map,trip,planner,stops
+• See departures from your favorite stop on the map and swipe between favorites.
+• Search for lines and stops across map areas.
+• See when departure times are based on the timetable.
+• Find later departures after longer gaps in service.
+• Improved trip planning on unreliable connections.
 ```
-
-### What's New / TestFlight Notes (en)
-```
-Initial release of Vagnkollen: live schematic transit map across 13 areas in West Sweden, stop search, favorites, quick destination list, Ride along across map borders, and trip planner.
-```
-
----
 
 ## 4. App Privacy (Integritet & TelemetryDeck) — viktigt vid uppladdning!
 
-Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) för anonym användningsstatistik (EU-servrar). Det är **inte** reklam- eller korsappsspårning (*Tracking*), så **ingen App Tracking Transparency (ATT)-dialog krävs** och `NSPrivacyTracking` är `false` i `PrivacyInfo.xcprivacy`.
+Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) för anonym användningsstatistik (EU-servrar). Appen använder inte reklam- eller korsappsspårning (*Tracking*), och `NSPrivacyTracking` är `false` i `PrivacyInfo.xcprivacy`.
 
 **Vad TelemetryDeck faktiskt skickar:**
 - Enbart anonyma händelsenamn (t.ex. `Omrade.valt`, `Vagn.vald`, `Hallplats.vald`, `AkMed.startad`, `Resa.oppnad`, `Resa.sokt`, `Sok.oppnad`, `Plats.hitta`, inställningsval) samt en app-specifik slumpad/hashad enhetsidentifierare.
 - Skickar **aldrig** GPS-koordinater, sökord, favoriter, hållplatsnamn eller personuppgifter.
 
-**Exakt vad du väljer under App Privacy i App Store Connect:**
+**Förslag till App Privacy utifrån appen och serverns nuvarande kod:**
 1. *Do you or your third-party partners collect data from this app?* → **Yes**
-2. Lägg till följande tre datatyper (stämmer 1:1 med `ios/Trafiken/PrivacyInfo.xcprivacy`):
+2. Lägg till följande datatyper. App Store-deklarationen ska även täcka serverns
+   mellanlagring och behöver därför inte ha exakt samma lista som appens manifest.
    - **Location → Precise Location**
      - Purpose: **App Functionality**
      - Linked to user's identity: **No**
      - Used for tracking: **No**
+   - **Search History** *(reseplanerarens sökord, platser och resesvar mellanlagras på servern)*
+     - Purpose: **App Functionality**
+     - Linked to user's identity: **No**
+     - Used for tracking: **No**
    - **Identifiers → Device ID** *(TelemetryDeck)*
-     - Purpose: **Analytics**
+     - Purpose: **Analytics**, samt **App Functionality** för serverns IP-baserade taktbegränsning
      - Linked to user's identity: **No**
      - Used for tracking: **No**
    - **Usage Data → Product Interaction** *(TelemetryDeck)*
@@ -150,6 +166,16 @@ Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) f�
      - Linked to user's identity: **No**
      - Used for tracking: **No**
 3. Inget annat kryssas i.
+
+Underlaget förutsätter att driftsmiljön inte sparar ytterligare personuppgifter
+eller begärandehistorik. Serverkoden har ingen HTTP-anropslogg men har en
+gemensam minnescache för reseplaneringen och en IP-baserad taktbegränsning.
+Kontrollera särskilt att Product Interaction har Analytics som syfte och publicera ändringen i App Privacy.
+Apple definierar insamling utifrån om data finns kvar längre än vad som behövs
+för att betjäna ett enskilt anrop i realtid:
+https://developer.apple.com/app-store/app-privacy-details/.
+TelemetryDecks inställningar:
+https://docs.telemetrydeck.com/articles/apple-app-privacy/.
 
 ---
 
@@ -159,10 +185,9 @@ Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) f�
 * **Notes:**
 
 ```
-Vagnkollen is an independent app, not made by or affiliated with Västtrafik.
 Timetables and realtime positions come from Västtrafik's open APIs and
 Trafiklab's GTFS data, both published under CC0 1.0. The schematic transit map
-layouts are our own original designs generated from open GTFS data. No login is needed.
+layouts are our own original designs generated from open GTFS data.
 
 Location is only used when the user taps the location button, chooses "Där jag är"
 in the area menu, or plans a trip from their current position, to find the nearest stop.
@@ -175,9 +200,11 @@ How to test:
 2. Tap any moving tram to see its destination, delay, and stops; tap "Åk med" to follow it.
 3. Tap any stop name (or use the search bar at the bottom) to view live departures,
    star favorite stops, or plan a trip with quick-list favorite destinations.
-4. Note on time zone: vehicles move in real time according to Swedish time (CET/CEST).
-   If reviewing late at night in Sweden when fewer trams are running, open Settings
-   (gear icon) and enable "Klockan, för att spola i tiden" to scrub to daytime.
+4. Search for "Göteborg C" to switch maps or "5" to highlight a line.
+5. Tap "Resa" to plan a trip, for example from Brunnsparken to Korsvägen.
+   Select a result to see the trip on the map.
+
+Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate late at night.
 ```
 
 ---
@@ -185,13 +212,21 @@ How to test:
 ## 6. Checklista för skärmbilder & uppladdning
 
 * **Krav i App Store Connect:**
-  * **iPhone 6.9"** (`1320 × 2868` eller `1290 × 2796`) — obligatoriskt.
+  * **iPhone med Dynamic Island, medium** (`1206 × 2622` eller `1179 × 2556`).
+    Apples aktuella tabell anger denna som obligatorisk storlek. Större
+    iPhone-bilder kan också användas enligt App Store Connects skalningsregler.
+  * **Stor iPhone** (`1320 × 2868` eller `1290 × 2796`) kan läggas till separat.
   * **iPad 13"** (`2064 × 2752` eller `2048 × 2732`) — obligatoriskt eftersom `TARGETED_DEVICE_FAMILY: "1,2"` (Universal).
-* **Rekommenderade 5 skärmbilder (utan systemnotiser!):**
-  1. **Livekarta Göteborg (dagläge)** — översikt med rörliga spårvagnar, toppanel och sök-/rese-pill.
-  2. **Vagnkort + Åk med (inzoomad / gärna nattläge)** — ledad spårvagn på spåret, kompakt kort med destination och *Åk med*-knapp.
-  3. **Avgångstavla + favoritstjärna** — t.ex. Brunnsparken eller Korsvägen med kommande avgångar.
-  4. **Reseplanering med resan ritad på kartan** — valt reseförslag med hållplatser, byten och blå/färgad linje på kartan.
-  5. **Sök & Snabblista eller Filter/Områden** — visar favoriter, snabblista för resmål och de 13 områdena.
+  * Minst en och högst tio bilder per storlek. PNG/JPEG utan alfakanal.
+    Kontrollera fälten i App Store Connect mot Apples aktuella tabell:
+    https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/.
+* **Skärmbilder 1.1**
+  Under `Skarmdumpar-1.1/` finns mapparna `iphone/`, `iphone-stor/` och `ipad/`. Ladda upp i nummerordning inom respektive storlek.
+  1. Var är min spårvagn? — följ ett fordon på kartan.
+  2. När går nästa vagn? — avgångstavlan vid Brunnsparken.
+  3. Vilken väg tar jag? — vald resa till Korsvägen eller Linnéplatsen.
+  4. Dina favoriter direkt på kartan — favoritpanelen.
+  5. Planera din resa — reseförslag och snabblista.
+  6. En sökning för alla kartor — linje 5.
 * **Ladda upp arkivet:**
-  Öppna `ios/build/Vagnkollen.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/export.plist`).
+  Skapa version 1.1 på den befintliga apposten. Öppna `ios/build/Vagnkollen-1.1.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen-1.1.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/export.plist`).

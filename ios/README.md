@@ -23,12 +23,20 @@ open Trafiken.xcodeproj
 bundle-id, utvecklarteam och eventuellt `TELEMETRYDECK_APP_ID`. Utan den pratar
 appen med en server på `localhost:8125`.
 
+Kör `python3 bygg_sokindex.py` när filerna i `layout/` har ändrats. Det
+genererar `Trafiken/Sokindex.json` med hållplatser och linjer på de övriga
+kartorna. Den aktiva kartan söker alltid i den laddade tidtabellen.
+
+Kör enhetstesterna med Product → Test i schemat Trafiken på en iPhone-simulator.
+
 ## Filerna
 
 - `Modell.swift`: serverns JSON (inkl. `omradeRutor` och `/api/hitta`) och dagens tidtabell.
 - `Server.swift`: nätverksanrop, lokal `ETag`-diskcache för karta/tidtabell och vänliga svenska feltexter.
 - `Lage.swift`: var en tur är vid en viss tid, samma räkning som sidan.
 - `AppModell.swift`: område, klocka, realtid, kartutsnitt med begränsad panorering och glidtröghet, val, favoriter, Åk med (inkl. automatisk överlämning över kartgränser) och snabb platsmatchning.
+- `KartStart.swift`: introduktion, svepbara favoriter med avgångar, tidtabellsmarkering och StoreKit-fråga efter fem användningsdagar och visad resa.
+- `KartSok.swift`: lokalt sökindex för hållplatser och linjer i alla områden, med alternativa namn för Göteborg Central.
 - `KartVy.swift`: kartan och vagnarna i SwiftUI Canvas, med pausad animering i bakgrunden och tydlig förseningskapsel.
 - `Vyer.swift`: huvudvyn som öppnar direkt på livekartan, slimmad toppanel, sök-/rese-pill, hållplatssök med favoriter/knutpunkter, kompakt vagnkort med Åk med till höger, expanderbart helskärmskort och avgångstavla.
 - `Tema.swift`: dag och natt, samt linjeskylten.

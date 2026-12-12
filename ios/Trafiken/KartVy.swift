@@ -136,7 +136,7 @@ private struct StatiskKarta: View {
                 for n in karta.namn where n.storlek * vy.k >= 6 && synligt.insetBy(dx: -120, dy: -40).contains(n.p) && !gomdaHpl.contains(n.namn) {
                     lager.opacity = tyst(n.namn)
                     let ax: Double = n.ankare == "end" ? 1 : n.ankare == "middle" ? 0.5 : 0
-                    let font = Font.system(size: n.storlek, weight: n.knut ? .bold : .semibold).width(.condensed)
+                    let font = Font.system(size: n.knut ? n.storlek * 1.1 : n.storlek, weight: n.knut ? .bold : .semibold).width(.condensed)
                     for (r, rad) in n.rader.enumerated() {
                         lager.draw(Text(rad).font(font).foregroundColor(n.knut ? tema.text : tema.namn),
                                    at: CGPoint(x: n.p.x, y: n.p.y + Double(r) * n.storlek * 1.12),
@@ -204,7 +204,7 @@ private struct Fordonslager: View {
                     c.stroke(cirkel, with: .color(vald ? tema.signal : f.los ? l.farg : ljusKant ? Color(hex: "#8a98a6") : tema.fordonKant),
                              lineWidth: vald ? 3.5 : f.los ? 2.5 : 1.5)
                     if r >= 9 && !f.los && l.namn.count <= 3 {
-                        c.draw(Text(l.namn).font(.system(size: r * 1.15, weight: .bold).width(.condensed)).foregroundColor(l.text),
+                        c.draw(Text(l.namn).font(.system(size: r * 1.28, weight: .bold).width(.condensed)).foregroundColor(l.text),
                                at: CGPoint(x: s.x, y: s.y + 0.5))
                     }
                 }

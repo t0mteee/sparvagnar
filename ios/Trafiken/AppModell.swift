@@ -99,6 +99,15 @@ final class AppModell {
     var omrade: String {
         didSet {
             guard omrade != oldValue else { return }
+            if vantandeTraff?.omrade.nyckel != omrade { vantandeTraff = nil }
+            live = [:]
+            liveHamtad = nil
+            liveFel = nil
+            dag = nil
+            karta = nil
+            synliga = []
+            antalUte = 0
+            valt = nil
             UserDefaults.standard.set(omrade, forKey: "omrade")
             Telemetri.signal("Omrade.valt", ["omrade": omrade])
         }
@@ -145,6 +154,7 @@ final class AppModell {
         didSet {
             if case .vagn(let id) = valt, id == folj {} else if folj != nil { folj = nil }
             guard valt != oldValue else { return }
+            if valt != nil { UserDefaults.standard.set(true, forKey: "karttipsStangt") }
             switch valt {
             case .vagn: Telemetri.signal("Vagn.vald", ["omrade": omrade])
             case .hallplats: Telemetri.signal("Hallplats.vald", ["omrade": omrade])
@@ -193,6 +203,7 @@ final class AppModell {
     @ObservationIgnored private var foljning: Task<Void, Never>?
     @ObservationIgnored private var vantandePosition: CLLocation?
     @ObservationIgnored private var vantandeHallplats: String?
+    @ObservationIgnored private var vantandeTraff: KartTraff?
     @ObservationIgnored private var vantandeFortsattning: Fortsattning?
     @ObservationIgnored private var plats = Plats()
     @ObservationIgnored private var doldSedan: Date?
@@ -228,6 +239,7 @@ final class AppModell {
             favoriter.remove(at: i)
         } else {
             favoriter.insert(namn, at: 0)
+            Telemetri.signal("Favorit.sparad")
         }
         UserDefaults.standard.set(favoriter, forKey: "favoriter-\(omrade)")
         haptik += 1
@@ -296,7 +308,7 @@ final class AppModell {
                 async let d = Server.hamtaCachat(DagJSON.self, "api/dag", omrade: omr)
                 async let k = Server.hamtaCachat(KartaJSON.self, "api/karta", omrade: omr)
                 let (dr, kr) = try await (d, k)
-                guard omr == omrade else { return }
+                guard !Task.isCancelled, omr == omrade else { return }
                 if !visadeCache || !dr.oforandrad || !kr.oforandrad {
                     tillampa(dr.varde, kr.varde, omr: omr)
                 }
@@ -305,7 +317,7 @@ final class AppModell {
                 await efterLaddning()
                 return
             } catch {
-                guard omr == omrade else { return }
+                guard !Task.isCancelled, omr == omrade else { return }
                 laddar = false
                 if visadeCache {
                     tillfalligt("Visar sparad karta — \(Server.feltext(error).lowercased())")
@@ -323,6 +335,7 @@ final class AppModell {
         karta = Karta(kj)
         live = [:]
         liveHamtad = nil
+        liveFel = nil
         if vantandeFortsattning == nil && vantandeHallplats == nil { valt = nil }
         markerad = nil
         minPosition = nil
@@ -334,6 +347,10 @@ final class AppModell {
         // Startargumentet -oppnaHallplats <namn> öppnar en hållplats, för skärmbilder.
         if let h = UserDefaults.standard.string(forKey: "oppnaHallplats"), dag?.stannar.contains(h) == true {
             valt = .hallplats(h)
+        }
+        if let traff = vantandeTraff {
+            vantandeTraff = nil
+            oppnaTraff(traff)
         }
         if let h = vantandeHallplats {
             vantandeHallplats = nil
@@ -354,7 +371,7 @@ final class AppModell {
         while !Task.isCancelled {
             if aktiv && foljer && dag != nil {
                 await hamtaLive()
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                try? await Task.sleep(for: .seconds(harLive || liveFel != nil ? 5 : 2))
             } else {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
@@ -362,13 +379,23 @@ final class AppModell {
     }
 
     private func hamtaLive() async {
-        guard let dag else { return }
+        guard let dag, dag.omrade == omrade else { return }
         let omr = omrade
         do {
             let j = try await Server.hamta(LiveJSON.self, "api/live", omrade: omr)
-            guard omr == omrade, self.dag === dag else { return }
-            liveFel = j.fel
-            guard let tid = j.tid, tid > 0 else { return }
+            guard !Task.isCancelled, omr == omrade, self.dag === dag else { return }
+            liveFel = j.fel == nil ? nil : "Positioner saknas just nu."
+            // Vid första anropet efter vila kan servern svara med gårdagens fordon.
+            // Turindex får aldrig användas med en annan dags tidtabell.
+            guard j.fel == nil, let tid = j.tid, tid > 0, (j.alder ?? 0) < 30 else {
+                liveHamtad = nil
+                return
+            }
+            if (j.dag.map { $0 != dag.datum } ?? false) || (j.layout.map { $0 != dag.layout } ?? false) {
+                liveHamtad = nil
+                await ladda()
+                return
+            }
             var nya: [String: LiveVagn] = [:]
             for v in j.vagnar {
                 let g = live[v.ref], f = v.f ?? 0, samma = g?.tur == v.tur
@@ -378,11 +405,8 @@ final class AppModell {
             live = nya
             liveHamtad = Date().addingTimeInterval(-(j.alder ?? 0))
             if vantandeFortsattning != nil { avslutaFortsattning() }
-            // Ny dag eller ny karta på servern: hämta om.
-            if (j.dag.map { $0 != dag.datum } ?? false) || (j.layout.map { $0 != dag.layout } ?? false) {
-                await ladda()
-            }
         } catch {
+            guard !Task.isCancelled, omr == omrade, self.dag === dag else { return }
             liveFel = "Får inget svar från servern."
         }
     }
@@ -447,7 +471,7 @@ final class AppModell {
         guard let karta, storlek.width > 0 else { return }
         let storlekar = karta.namn.map(\.storlek).sorted()
         let typisk = storlekar.isEmpty ? 0 : storlekar[storlekar.count / 2]
-        let k = typisk > 0 ? max(minK, min(minK * 40, 8.0 / typisk))
+        let k = typisk > 0 ? max(minK, min(minK * 40, 9.5 / typisk))
             : max(minK, min(storlek.width, storlek.height) / (karta.storlek.width * 0.5))
         let navet = dag?.avgangar.max { $0.value.count < $1.value.count }?.key
         let m = dag?.stationer.first { $0.namn == navet }?.p ?? karta.mitt
@@ -485,6 +509,32 @@ final class AppModell {
         let w = max(ruta.width, 1), h = max(ruta.height, 1)
         let k = max(minK, min(maxK, min((storlek.width - 80) / w, (storlek.height - 320) / h)))
         animera(till: begransa(Vy(x: ruta.midX - storlek.width / 2 / k, y: ruta.midY - storlek.height * 0.45 / k, k: k)))
+    }
+
+    func oppnaTraff(_ traff: KartTraff) {
+        if traff.omrade.nyckel != omrade {
+            vantandeTraff = traff
+            omrade = traff.omrade.nyckel
+            return
+        }
+        guard let dag else { return }
+        valt = nil
+        markerad = nil
+        if traff.linje {
+            guard let l = dag.linje(traff.namn) else {
+                tillfalligt("Linje \(traff.namn) finns inte i dagens tidtabell.")
+                return
+            }
+            if !filter.syns(l) {
+                tillfalligt("Linje \(l.namn) är dold. Visa den i filtret.")
+                return
+            }
+            valjLinje(l.namn)
+        } else if dag.stationer.contains(where: { $0.namn == traff.namn }) {
+            oppnaHallplats(traff.namn)
+        } else {
+            tillfalligt("Hållplatsen finns inte längre på kartan.")
+        }
     }
 
     func oppnaHallplats(_ namn: String) {
@@ -559,7 +609,7 @@ final class AppModell {
     private func avslutaFortsattning() {
         guard let f = vantandeFortsattning, let dag else { return }
         // 1. Försök hitta exakt samma fordon via Västtrafiks ref i realtid.
-        if let ref = f.ref, live[ref] != nil {
+        if visarLive, let ref = f.ref, live[ref] != nil {
             vantandeFortsattning = nil
             valt = .vagn(ref)
             if f.folj { akMed(ref) } else if let lg = lage(av: ref, t: nu()) {
@@ -576,7 +626,7 @@ final class AppModell {
                 && t >= tur.start - 60 && t <= tur.slut + 300
         }.min { abs($0.start - f.start) < abs($1.start - f.start) }
         if let tur = bast {
-            let liveId = live.values.first { $0.tur == tur.index }?.ref
+            let liveId = visarLive ? live.values.first { $0.tur == tur.index }?.ref : nil
             let id = liveId ?? "t\(tur.index)"
             vantandeFortsattning = nil
             valt = .vagn(id)
@@ -607,7 +657,7 @@ final class AppModell {
     func lage(av id: String, t: Double) -> Lage? {
         guard let dag else { return nil }
         if id.hasPrefix("t"), let i = Int(id.dropFirst()), i < dag.turer.count { return dag.lage(dag.turer[i], t) }
-        guard let v = live[id], v.tur >= 0, v.tur < dag.turer.count else { return nil }
+        guard visarLive, let v = live[id], v.tur >= 0, v.tur < dag.turer.count else { return nil }
         let tur = dag.turer[v.tur]
         return dag.lage(tur, min(tur.slut, max(tur.start, t - v.fVisad)))
     }
@@ -725,7 +775,7 @@ final class AppModell {
             let tur = dag.turer[i]
             return VagnInfo(linje: dag.linjer[tur.linje], tur: tur, f: 0, mot: dag.namn[tur.mot], vidare: nil, live: false, nara: nil)
         }
-        guard let v = live[id] else { return nil }
+        guard visarLive, let v = live[id] else { return nil }
         let tur = v.tur >= 0 && v.tur < dag.turer.count ? dag.turer[v.tur] : nil
         let mot = mot(tur, live: v), sista = tur.map { dag.namn[$0.mot] } ?? mot
         return VagnInfo(linje: tur.map { dag.linjer[$0.linje] } ?? dag.linje(v.linje), tur: tur, f: v.fMal, mot: mot,

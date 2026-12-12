@@ -1,6 +1,6 @@
 {
-  "name": "Trafiken",
-  "short_name": "Trafiken",
+  "name": "Vagnkollen",
+  "short_name": "Vagnkollen",
   "description": "Spårvagnar, bussar och tåg i rörelse på en linjekarta.",
   "lang": "sv",
   "start_url": "/",

@@ -6,11 +6,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Trafiken">
+<meta name="apple-mobile-web-app-title" content="Vagnkollen">
 <meta name="theme-color" content="#0b1016">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikon-180.png">
-<title>Trafiken</title>
+<title>Vagnkollen – spårvagnar och bussar i Göteborg</title>
+<meta name="apple-itunes-app" content="app-id=6841187230">
+<meta name="description" content="Följ spårvagnar, bussar, tåg och båtar i Göteborg och Västsverige på Vagnkollens linjekarta. Se nästa avgång från din hållplats.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Martian+Mono:wght@400;600&display=swap">
@@ -261,6 +263,7 @@ a { color: var(--signal); }
   width: min(460px, calc(100% - 24px)); max-height: calc(100% - 40px); overflow: auto;
   padding: 18px 20px; font-size: 17px; line-height: 1.45;
 }
+.om-ruta .appstore { display: inline-block; padding: 10px 16px; margin: 4px 0 12px; color: var(--bg); background: var(--text); border-radius: 12px; font-size: 17px; font-weight: 600; text-decoration: none; }
 .om-ruta h2 { margin: 0 0 6px; font-size: 24px; }
 .om-ruta h3 { margin: 14px 0 4px; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .om-ruta p { margin: 0 0 8px; max-width: 60ch; }
@@ -377,7 +380,9 @@ a { color: var(--signal); }
 
   <section class="panel om-ruta" id="om" hidden role="dialog" aria-labelledby="om-rubrik">
     <button class="stang" id="om-stang" aria-label="Stäng">✕</button>
-    <h2 id="om-rubrik"><span class="ord-alla">Spårvagnarna</span> just nu</h2>
+    <h2 id="om-rubrik">Vagnkollen</h2>
+    <a class="appstore" href="https://apps.apple.com/se/app/vagnkollen/id6841187230" target="_blank" rel="noopener">Hämta Vagnkollen på App Store ↗</a>
+    <h3><span class="ord-alla">Spårvagnarna</span> just nu</h3>
     <p>Varje prick är <span class="ord-en">en spårvagn</span> som kör i <span class="omr-namn">Göteborg</span>. Zooma in, så ser du dem åka på sina linjer. Tryck två gånger snabbt för att zooma in, och på huset för att komma tillbaka till centrum.</p>
     <ul>
       <li><b>Tryck på en vagn</b> för att se vart den ska. Tryck på <b>Åk med</b>, så följer kartan vagnen.</li>
@@ -689,7 +694,7 @@ a { color: var(--signal); }
     const namn = omrNamn.split(",")[0];
     $("rubrik").textContent = `${stor(ORDEN.flera)} i ${namn}`;
     document.documentElement.dataset.omrade = D.omrade || OMRADE;
-    document.title = `Trafiken i ${namn}`;
+    document.title = `Vagnkollen – ${namn}`;
     karta.setAttribute("aria-label", `Schematisk linjekarta över ${ORDEN.flera} i ${namn}`);
     document.querySelectorAll(".ord-en").forEach(e => e.textContent = ORDEN.en);
     document.querySelectorAll(".ord-inga").forEach(e => e.textContent = ORDEN.inga);

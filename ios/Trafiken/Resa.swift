@@ -185,13 +185,18 @@ final class Resplan {
     enum Falt { case fran, till }
     enum Nar: Hashable { case nu, vald }
 
-    var fran: ResPlats?
+    var fran: ResPlats? {
+        didSet { avbrytPosition() }
+    }
     var till: ResPlats?
     /// Fältet man skriver i, och det man har skrivit.
     var soker: Falt?
     var text = ""
     var traffar: [ResPlats] = []
     var letar = false
+    var platsFel: String?
+    @ObservationIgnored private var positionID = UUID()
+    @ObservationIgnored private var resID = UUID()
     /// De senast valda platserna och stjärnmärkta favoritresmål, sparade lokalt på telefonen.
     var senaste: [ResPlats] = []
     var favoriter: [ResPlats] = []
@@ -268,7 +273,18 @@ final class Resplan {
         schemalaggSok()
     }
 
+    func sokResmal(_ q: String, _ app: AppModell) {
+        app.valt = .resa
+        valt = nil
+        detaljer = nil
+        soker = .till
+        skriv(q)
+        if fran == nil { franMig() }
+    }
+
     func skriv(_ s: String) {
+        traffar = []
+        platsFel = nil
         text = s
         sokning?.cancel()
         let q = s.trimmingCharacters(in: .whitespaces)
@@ -277,14 +293,21 @@ final class Resplan {
         sokning = Task {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
-            let svar = try? await ResServer.hamta(PlatsSvar.self, "api/platser", ["q": q])
-            guard !Task.isCancelled else { return }
-            traffar = svar?.platser ?? []
+            do {
+                let svar = try await ResServer.hamta(PlatsSvar.self, "api/platser", ["q": q])
+                guard !Task.isCancelled else { return }
+                traffar = svar.platser
+            } catch {
+                guard !Task.isCancelled else { return }
+                platsFel = (error as? ResFel)?.errorDescription ?? Server.feltext(error)
+            }
             letar = false
         }
     }
 
     func valj(_ p: ResPlats) {
+        sokning?.cancel()
+        letar = false
         if soker == .fran { fran = p; minPlatsText = nil } else { till = p }
         sparaSenaste(p)
         soker = nil
@@ -320,16 +343,25 @@ final class Resplan {
     }
 
     /// Från: hållplatsen närmast telefonen.
+    private func avbrytPosition() {
+        positionID = UUID()
+        minPlatsText = nil
+    }
+
     func franMig() {
+        avbrytPosition()
+        let id = positionID
         minPlatsText = "Letar efter dig"
         plats.hamta { [weak self] svar in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.positionID == id else { return }
                 switch svar {
                 case .failure:
                     self.minPlatsText = "Appen får inte veta var du är. Skriv var du är i stället."
                 case .success(let p):
-                    if let n = await self.narmast(lat: p.coordinate.latitude, lon: p.coordinate.longitude) {
+                    let nara = await self.narmast(lat: p.coordinate.latitude, lon: p.coordinate.longitude)
+                    guard self.positionID == id else { return }
+                    if let n = nara {
                         self.minPlatsText = nil
                         self.fran = n
                         if self.soker == .fran { self.soker = nil; self.text = "" }
@@ -345,6 +377,11 @@ final class Resplan {
     /// Startar en ny sökning och avbryter en eventuell pågående, med valfri debounce.
     func schemalaggSok(debounce: Bool = false) {
         resSokning?.cancel()
+        resID = UUID()
+        forslag = []
+        fel = nil
+        hamtar = fran != nil && till != nil
+        hamtarSenare = false
         resSokning = Task {
             if debounce {
                 try? await Task.sleep(nanoseconds: 350_000_000)
@@ -383,6 +420,7 @@ final class Resplan {
     func hamtaSenare() async {
         guard let fran, let till, !hamtarSenare,
               let sista = forslag.last, let d = ResTid.datum(sista.avgang) else { return }
+        let id = resID
         hamtarSenare = true
         let nasta = d.addingTimeInterval(60)
         let fraga = [
@@ -391,12 +429,12 @@ final class Resplan {
             "avser": "avgang",
         ]
         if let svar = try? await ResServer.hamta(ResaSvar.self, "api/resa", fraga),
-           fran == self.fran, till == self.till {
+           id == resID, fran == self.fran, till == self.till {
             let befintliga = Set(forslag.map(\.id))
             let nya = svar.forslag.filter { !befintliga.contains($0.id) }
             forslag.append(contentsOf: nya)
         }
-        hamtarSenare = false
+        if id == resID { hamtarSenare = false }
     }
 
     func visa(_ f: ResForslag) {
@@ -525,7 +563,7 @@ private struct ResSok: View {
                         Image(systemName: fav ? "star.fill" : "star")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(fav ? tema.signal : tema.muted)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(fav ? "Ta bort från snabblista" : "Spara i snabblista")
@@ -538,7 +576,7 @@ private struct ResSok: View {
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(plan.soker == f ? tema.signal : tema.rule))
         .contentShape(Rectangle())
         .onTapGesture {
-            if plan.soker != f { plan.soker = f; plan.text = ""; plan.traffar = [] }
+            if plan.soker != f { plan.soker = f; plan.skriv("") }
         }
     }
 
@@ -576,9 +614,14 @@ private struct ResSok: View {
                 rad(ikon: p.ikon, farg: tema.muted, p.kort, p.kommun, plats: p) { plan.valj(p) }
             }
             if !plan.letar && plan.traffar.isEmpty && plan.text.trimmingCharacters(in: .whitespaces).count >= 2 {
-                Text("Hittade inget som heter så.").font(.subheadline).foregroundStyle(tema.muted).padding(.vertical, 6)
+                if let fel = plan.platsFel {
+                    Text(fel).font(.subheadline).foregroundStyle(tema.muted)
+                    Button("Försök igen") { plan.skriv(plan.text) }
+                } else {
+                    Text("Hittade inget som heter så.").font(.subheadline).foregroundStyle(tema.muted).padding(.vertical, 6)
+                }
             }
-            Button("Avbryt") { plan.soker = nil; plan.text = ""; plan.traffar = [] }
+            Button("Avbryt") { plan.soker = nil; plan.skriv("") }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tema.signal)
                 .padding(.top, 6)
@@ -646,6 +689,7 @@ private struct ResSok: View {
             HStack(spacing: 8) { ProgressView(); Text("Letar efter resor").foregroundStyle(tema.muted) }
         } else if let fel = plan.fel {
             Text(fel).foregroundStyle(tema.muted)
+            Button("Försök igen") { plan.schemalaggSok() }
         } else if plan.fran != nil, plan.till != nil {
             VStack(spacing: 8) {
                 ForEach(plan.forslag) { f in
