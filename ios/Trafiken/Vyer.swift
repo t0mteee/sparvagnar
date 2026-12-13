@@ -126,19 +126,25 @@ private struct ToppPanel: View {
                             .font(.system(size: 26, weight: .semibold, design: .monospaced))
                             .foregroundStyle(tema.signal)
                     }
-                    HStack(spacing: 6) {
-                        if app.visarLive {
-                            Circle().fill(tema.live).frame(width: 8, height: 8)
-                        }
-                        (Text("\(app.antalUte) ").bold().foregroundColor(tema.signal)
-                            + Text("\(app.antalUte == 1 ? ord.ental : ord.flera)"))
+                    if app.dag == nil {
+                        Text("Laddar tidtabell…")
                             .font(.subheadline)
-                            .foregroundStyle(tema.text)
-                        Text("·").foregroundStyle(tema.muted)
-                        Text(lage(tl.date))
-                            .font(.caption.weight(.semibold))
-                            .textCase(.uppercase)
-                            .foregroundStyle(app.visarLive ? tema.live : tema.signal)
+                            .foregroundStyle(tema.muted)
+                    } else {
+                        HStack(spacing: 6) {
+                            if app.visarLive {
+                                Circle().fill(tema.live).frame(width: 8, height: 8)
+                            }
+                            (Text("\(app.antalUte) ").bold().foregroundColor(tema.signal)
+                                + Text("\(app.antalUte == 1 ? ord.ental : ord.flera)"))
+                                .font(.subheadline)
+                                .foregroundStyle(tema.text)
+                            Text("·").foregroundStyle(tema.muted)
+                            Text(lage(tl.date))
+                                .font(.caption.weight(.semibold))
+                                .textCase(.uppercase)
+                                .foregroundStyle(app.visarLive ? tema.live : tema.signal)
+                        }
                     }
                     if !app.foljer {
                         HStack(spacing: 8) {

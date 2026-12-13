@@ -229,8 +229,17 @@ final class AppModell {
         Ljud.pa = ljud
     }
 
+    /// Senast kända områdeslista från servern, så att meny och områdesnamn inte
+    /// faller tillbaka på rå nyckel (t.ex. "MOLNDAL") medan nästa karta laddar.
+    private var kandaOmraden: [OmradeVal] = [
+        OmradeVal(nyckel: "goteborg", namn: "Göteborg, spårvagnar"),
+        OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, buss, båt och tåg"),
+        OmradeVal(nyckel: "tag", namn: "Tåg i Västra Götaland"),
+        OmradeVal(nyckel: "kungsbacka", namn: "Kungsbacka"),
+    ]
+
     var omraden: [OmradeVal] {
-        dag?.omraden ?? [OmradeVal(nyckel: "goteborg", namn: "Göteborg"), OmradeVal(nyckel: "kungsbacka", namn: "Kungsbacka")]
+        dag?.omraden ?? kandaOmraden
     }
 
     // MARK: Favoriter
@@ -349,7 +358,9 @@ final class AppModell {
     }
 
     private func tillampa(_ dj: DagJSON, _ kj: KartaJSON, omr: String) {
-        dag = Dag(dj, omrade: omr)
+        let nyDag = Dag(dj, omrade: omr)
+        if !nyDag.omraden.isEmpty { kandaOmraden = nyDag.omraden }
+        dag = nyDag
         karta = Karta(kj)
         live = [:]
         liveHamtad = nil
@@ -1000,7 +1011,7 @@ final class AppModell {
                 var bastNyckel: String?
                 var bastAvstand = Double.infinity
                 var bastMitt = Double.infinity
-                for (nyckel, r) in dag.omradeRutor where nyckel != omrade && r.count == 4 {
+                for (nyckel, r) in dag.omradeRutor where nyckel != omrade && nyckel != "tag" && r.count == 4 {
                     let avst = Self.avstand(p, till: r)
                     guard avst < 5000 else { continue }
                     let mitt = p.distance(from: CLLocation(latitude: (r[0] + r[2]) / 2, longitude: (r[1] + r[3]) / 2))

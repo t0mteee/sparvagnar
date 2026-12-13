@@ -97,6 +97,7 @@ class Omrade:
 OMR = {k: Omrade(k, c) for k, c in OMRADEN.items() if (ROT / c["layout"] / "layout.json").exists()}
 LISTA = [[k, o.conf["namn"]] for k, o in OMR.items()]
 RUTOR = {k: list(o.ruta) for k, o in OMR.items()}
+LISTA_HASH = hashlib.sha1(json.dumps([LISTA, RUTOR], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:6]
 
 
 def logg(*a):
@@ -179,7 +180,7 @@ def tidtabell_loop():
                     k = dict(tidtabell.klientdata(d, omr.layout), layout=omr.version, omrade=omr.nyckel,
                              omraden=LISTA, omradeRutor=RUTOR)
                     klient = gzip.compress(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode())
-                    dag_etag = f'"{idag.isoformat()}-{omr.version}"'
+                    dag_etag = f'"{idag.isoformat()}-{omr.version}-{LISTA_HASH}"'
                     with lager:
                         omr.dag, omr.dag_etag, omr.klient, omr.matchning = d, dag_etag, klient, realtid.Matchning(d)
                     satt_status(omr, tidtabell=f"{idag}, version {d['version']}, {len(d['turer'])} turer")
@@ -279,7 +280,7 @@ def hitta_omraden(fraga):
             if avst <= 15000:
                 mitt_lat, mitt_lon = (o.ruta[0] + o.ruta[2]) / 2, (o.ruta[1] + o.ruta[3]) / 2
                 mitt = math.dist(tidtabell.meter(lat, lon), tidtabell.meter(mitt_lat, mitt_lon))
-                traffar.append((round(avst), 0 if avst == 0 and k == STANDARD else 1, round(mitt), idx, k, o.conf["namn"]))
+                traffar.append((1 if k == "tag" else 0, round(avst), 0 if avst == 0 and k == STANDARD else 1, round(mitt), idx, k, o.conf["namn"]))
         traffar.sort()
         return 200, {"omraden": [[k, n] for *_, k, n in traffar]}
     return 400, {"fel": "Ange hallplats eller lat och lon."}

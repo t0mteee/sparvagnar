@@ -49,7 +49,7 @@ enum KartSok {
                 stopp = namnIndex[omr.nyckel] ?? []
             }
             for (n, nyckel) in stopp {
-                let exakt = nyckel == q || (alias && n == "Göteborg Central")
+                let exakt = nyckel == q || (alias && (n == "Göteborg Central" || (omr.nyckel == "goteborg" && n == "Drottningtorget")))
                 guard exakt || nyckel.contains(q) else { continue }
                 let rang = exakt ? 2 : nyckel.hasPrefix(q) ? 4 : 6
                 resultat.append((rang + (lokal ? 0 : 1), KartTraff(omrade: omr, namn: n, linje: false)))
