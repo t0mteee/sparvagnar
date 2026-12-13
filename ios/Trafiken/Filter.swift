@@ -184,7 +184,9 @@ struct OmradesMeny: View {
     @Environment(AppModell.self) private var app
 
     var body: some View {
-        let tema = app.tema, namn = app.omraden.first { $0.nyckel == app.omrade }?.namn ?? app.omrade
+        let tema = app.tema
+        let aktuellt = app.omraden.first { $0.nyckel == app.omrade }
+        let namn = aktuellt?.visningsnamn ?? app.omrade
         Menu {
             Button { app.hittaMig() } label: {
                 Label("Där jag är", systemImage: "location.fill")
@@ -192,7 +194,7 @@ struct OmradesMeny: View {
             Divider()
             ForEach(app.omraden, id: \.self) { o in
                 Button { app.omrade = o.nyckel } label: {
-                    if o.nyckel == app.omrade { Label(o.namn, systemImage: "checkmark") } else { Text(o.namn) }
+                    if o.nyckel == app.omrade { Label(o.visningsnamn, systemImage: "checkmark") } else { Text(o.visningsnamn) }
                 }
             }
         } label: {

@@ -48,4 +48,42 @@ final class TrafikenTests: XCTestCase {
         XCTAssertFalse(avg.live)
         XCTAssertEqual(avg.tid, 10000)
     }
+
+    @MainActor func testOmradesByteKrascharInteMedAldreTur() throws {
+        let storData = Data("""
+        {"dag":"2026-12-13","storlek":[100,100],
+         "linjer":[{"namn":"Tåg","farg":"#0066aa","text":"#ffffff","typ":"tag"}],
+         "namn":["A","B","C","D","Göteborg Central"],
+         "stationer":[[0,0,0],[4,40,40]],
+         "hopp":[[0,0,40,40]],"turer":[[0,4,10000,[0],[0,4],[0,0,600,0]]],
+         "omraden":[["goteborg","Göteborg"],["goteborg-buss","Göteborg, bussar och båtar"]]}
+        """.utf8)
+        let storDag = Dag(try JSONDecoder().decode(DagJSON.self, from: storData), omrade: "goteborg-buss")
+        let litenDag = try dag()
+
+        XCTAssertEqual(OmradeVal(nyckel: "goteborg", namn: "Göteborg").visningsnamn, "Göteborg · Spårvagnar")
+        XCTAssertEqual(OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, bussar och båtar").visningsnamn, "Göteborg · Buss, båt & tåg")
+
+        let app = AppModell()
+        app.omrade = "goteborg-buss"
+        app.dag = storDag
+        let avg = Avgang(id: "t0", tur: 999, linje: storDag.linjer[0], mot: "Göteborg Central", tid: 10000, sen: 0, live: false)
+        app.dag = litenDag
+        app.valjAvgang(avg, t: 10000)
+        XCTAssertNil(app.vagnInfo("t999"))
+        XCTAssertNil(app.lage(av: "t999", t: 10000))
+    }
+
+    @MainActor func testUppgraderaTidtabellsValTillLive() throws {
+        let app = AppModell()
+        app.dag = try dag()
+        app.valt = .vagn("t0")
+        app.folj = "t0"
+        app.live["live42"] = LiveVagn(ref: "live42", linje: "5", mot: "Korsvägen", tur: 0, nara: nil,
+                                      fMal: 120, fVisad: 120, takt: 0)
+        app.liveHamtad = Date()
+        app.uppgraderaTillLive()
+        XCTAssertEqual(app.valt, .vagn("live42"))
+        XCTAssertEqual(app.folj, "live42")
+    }
 }

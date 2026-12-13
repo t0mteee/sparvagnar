@@ -156,7 +156,7 @@ private struct Fordonslager: View {
     var body: some View {
         let vy = app.vy, tema = app.tema, natt = app.natt, markerad = app.markerad
         let valt = app.valt, minPosition = app.minPosition
-        let doldAvKort = app.storlek.width < 700 && app.kortStort && (valt == .sok || valt == .resa)
+        let doldAvKort = app.storlek.width < 700 && app.kortStort && valt != nil
         let pausad = !app.aktiv || doldAvKort || (!app.foljer && app.fart == 0)
         TimelineView(.animation(paused: pausad)) { tl in
             Canvas { ctx, size in

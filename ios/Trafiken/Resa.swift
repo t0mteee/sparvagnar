@@ -838,7 +838,7 @@ private struct ResDetalj: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "map.fill").foregroundStyle(tema.signal)
-                        Text("Visa resan på kartan \(omr.namn)")
+                        Text("Visa resan på kartan \(omr.visningsnamn)")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(tema.text)
                         Spacer()

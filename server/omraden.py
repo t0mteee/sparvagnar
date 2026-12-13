@@ -34,7 +34,7 @@ def omrade(namn, layout, ruta, typer=BUSS_TAG, lagen=("bus", "train"), bara=inte
 
 OMRADEN = {
     "goteborg": {
-        "namn": "Göteborg",
+        "namn": "Göteborg, spårvagnar",
         "layout": "layout",
         "typer": tidtabell.SPARVAGN,
         "ruta": None,
@@ -43,7 +43,7 @@ OMRADEN = {
     },
     # Bussar, båtar och tåg i Göteborgs kommun, på en egen karta bredvid
     # spårvagnarna: alla ihop blir för trångt på en linjekarta.
-    "goteborg-buss": dict(omrade("Göteborg, bussar och båtar", "layout/goteborg-buss",
+    "goteborg-buss": dict(omrade("Göteborg, buss, båt och tåg", "layout/goteborg-buss",
                                  (57.58, 11.72, 57.86, 12.15), ALLA, ("bus", "ferry", "train"), bara=stadsbuss),
                           positioner=[(57.58, 11.72, 57.72, 11.95), (57.72, 11.72, 57.86, 11.95),
                                       (57.58, 11.95, 57.72, 12.15), (57.72, 11.95, 57.86, 12.15)]),

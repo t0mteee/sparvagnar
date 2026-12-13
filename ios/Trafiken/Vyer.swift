@@ -542,7 +542,7 @@ private struct SokKort: View {
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(traff.rubrik).font(.body.weight(.medium)).foregroundStyle(tema.text)
-                                        Text(traff.omrade.nyckel == "goteborg" ? "Göteborg · Spårvagnar" : traff.omrade.namn)
+                                        Text(traff.omrade.visningsnamn)
                                             .font(.caption).foregroundStyle(tema.muted)
                                     }
                                     Spacer()
@@ -696,7 +696,7 @@ private struct VagnKort: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "map.fill").foregroundStyle(tema.signal)
-                                Text("Fortsätt se i \(nastaOmrade.namn)")
+                                Text("Fortsätt se i \(nastaOmrade.visningsnamn)")
                                     .font(.footnote.weight(.semibold))
                                     .foregroundStyle(tema.text)
                                 Spacer()
@@ -709,7 +709,7 @@ private struct VagnKort: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Hallplatslista(vagnId: id, tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, f: vi.f, t: t, vidare: vi.vidare)
+                    Hallplatslista(vagnId: id, dag: dag, tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, f: vi.f, t: t, vidare: vi.vidare)
                         .task(id: "\(id)|\(utanfor ?? "")") {
                             if let u = utanfor {
                                 vidareOmraden = await app.sokOmrade(for: u, slag: typ)
@@ -770,6 +770,9 @@ private struct AkMedKnapp: View {
 private struct Hallplatslista: View {
     @Environment(AppModell.self) private var app
     let vagnId: String
+    /// Turens egen Dag, så att ett pågående områdesbyte aldrig kan blanda gamla
+    /// hållplatsindex med en ny, mindre kartas namnlista under bortanimeringen.
+    let dag: Dag
     let tur: Tur
     let typ: Fordonstyp
     let farg: Color
@@ -780,49 +783,49 @@ private struct Hallplatslista: View {
     private let radhojd = 30.0
 
     var body: some View {
-        if let dag = app.dag {
-            let tema = app.tema, n = tur.stopp.count, tt = t - f
-            let nasta = tt < tur.start ? 0 : (0..<n).first { tt <= tur.avg[$0] } ?? n
-            let star = nasta < n && tt >= tur.ank[nasta] && tt >= tur.start
-            let startRad = max(0, min(nasta, n) - 1)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(0..<n, id: \.self) { i in
-                            rad(i, dag: dag, tema: tema, nasta: nasta, star: star)
-                                .id(i)
-                                .zIndex(i == nasta - 1 ? 1 : 0)
-                                .overlay(alignment: .topLeading) {
-                                    if i == nasta - 1, !star, tt >= tur.start, nasta < n {
-                                        let andel = min(1, max(0, (tt - tur.avg[i]) / max(1, tur.ank[nasta] - tur.avg[i])))
-                                        Capsule().fill(farg).overlay(Capsule().strokeBorder(tema.signal, lineWidth: 2))
-                                            .frame(width: 12, height: 20)
-                                            .offset(x: 5, y: radhojd / 2 + andel * radhojd - 10)
-                                    }
+        let tema = app.tema, n = tur.stopp.count, tt = t - f
+        let nasta = tt < tur.start ? 0 : (0..<n).first { tt <= tur.avg[$0] } ?? n
+        let star = nasta < n && tt >= tur.ank[nasta] && tt >= tur.start
+        let startRad = max(0, min(nasta, n) - 1)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<n, id: \.self) { i in
+                        rad(i, dag: dag, tema: tema, nasta: nasta, star: star)
+                            .id(i)
+                            .zIndex(i == nasta - 1 ? 1 : 0)
+                            .overlay(alignment: .topLeading) {
+                                if i == nasta - 1, !star, tt >= tur.start, nasta < n {
+                                    let andel = min(1, max(0, (tt - tur.avg[i]) / max(1, tur.ank[nasta] - tur.avg[i])))
+                                    Capsule().fill(farg).overlay(Capsule().strokeBorder(tema.signal, lineWidth: 2))
+                                        .frame(width: 12, height: 20)
+                                        .offset(x: 5, y: radhojd / 2 + andel * radhojd - 10)
                                 }
-                        }
-                        if let vidare {
-                            Text("Fortsätter mot \(vidare)")
-                                .font(.footnote)
-                                .foregroundStyle(tema.muted)
-                                .padding(.leading, 32)
-                                .padding(.top, 4)
-                        }
+                            }
                     }
-                    .padding(.bottom, 6)
+                    if let vidare {
+                        Text("Fortsätter mot \(vidare)")
+                            .font(.footnote)
+                            .foregroundStyle(tema.muted)
+                            .padding(.leading, 32)
+                            .padding(.top, 4)
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .onAppear { proxy.scrollTo(startRad, anchor: .top) }
-                .task(id: vagnId) {
-                    try? await Task.sleep(for: .milliseconds(40))
-                    proxy.scrollTo(startRad, anchor: .top)
-                }
+                .padding(.bottom, 6)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onAppear { proxy.scrollTo(startRad, anchor: .top) }
+            .task(id: vagnId) {
+                try? await Task.sleep(for: .milliseconds(40))
+                proxy.scrollTo(startRad, anchor: .top)
             }
         }
     }
 
     private func rad(_ i: Int, dag: Dag, tema: Tema, nasta: Int, star: Bool) -> some View {
-        let n = tur.stopp.count, namn = dag.namn[tur.stopp[i]]
+        let n = tur.stopp.count
+        let idx = tur.stopp[i]
+        let namn = idx >= 0 && idx < dag.namn.count ? dag.namn[idx] : ""
         let passerad = i < nasta, harNu = i == nasta && star
         let paKartan = dag.stationer.contains { $0.namn == namn }
         let tid = i == 0 ? tur.avg[i] + f : tur.ank[i] + f

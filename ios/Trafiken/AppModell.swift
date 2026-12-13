@@ -87,6 +87,7 @@ struct Avgang: Identifiable {
 /// Ett fordon som följs vidare när man byter till en grannkarta (t.ex. tåg
 /// mellan Kungsbacka, Mölndal och Göteborg).
 struct Fortsattning {
+    let malOmrade: String
     let ref: String?
     let linje: String
     let mot: String
@@ -100,6 +101,8 @@ final class AppModell {
         didSet {
             guard omrade != oldValue else { return }
             if vantandeTraff?.omrade.nyckel != omrade { vantandeTraff = nil }
+            if vantandeFortsattning?.malOmrade != omrade { vantandeFortsattning = nil }
+            if vantandeHallplats?.omrade != omrade { vantandeHallplats = nil }
             live = [:]
             liveHamtad = nil
             liveFel = nil
@@ -202,7 +205,7 @@ final class AppModell {
     @ObservationIgnored private var flygerTill = Date.distantPast
     @ObservationIgnored private var foljning: Task<Void, Never>?
     @ObservationIgnored private var vantandePosition: CLLocation?
-    @ObservationIgnored private var vantandeHallplats: String?
+    @ObservationIgnored private var vantandeHallplats: (omrade: String, namn: String)?
     @ObservationIgnored private var vantandeTraff: KartTraff?
     @ObservationIgnored private var vantandeFortsattning: Fortsattning?
     @ObservationIgnored private var plats = Plats()
@@ -289,15 +292,17 @@ final class AppModell {
 
     /// Hämtar områdets tidtabell och karta. Visar lokal cache direkt om den
     /// finns och uppdaterar i bakgrunden via ETag.
-    func ladda() async {
+    func ladda(anvandCache: Bool = true) async {
         let omr = omrade
         lasFavoriter(omr)
         filter.las(omr)
         var visadeCache = false
-        if let cd = Server.lasCache(DagJSON.self, "api/dag", omrade: omr),
+        if anvandCache,
+           let cd = Server.lasCache(DagJSON.self, "api/dag", omrade: omr),
            let ck = Server.lasCache(KartaJSON.self, "api/karta", omrade: omr) {
             tillampa(cd, ck, omr: omr)
             visadeCache = true
+            tillampaVantandeLokalt()
         } else {
             laddar = true
             meddelande = "Laddar kartan"
@@ -330,6 +335,19 @@ final class AppModell {
         }
     }
 
+    /// Öppnar en sökträff eller väntande hållplats direkt på lokal cache så att
+    /// områdesbyte känns omedelbart även på långsamt nät.
+    private func tillampaVantandeLokalt() {
+        if let traff = vantandeTraff {
+            vantandeTraff = nil
+            oppnaTraff(traff)
+        }
+        if let h = vantandeHallplats {
+            vantandeHallplats = nil
+            oppnaHallplats(h.namn)
+        }
+    }
+
     private func tillampa(_ dj: DagJSON, _ kj: KartaJSON, omr: String) {
         dag = Dag(dj, omrade: omr)
         karta = Karta(kj)
@@ -354,7 +372,7 @@ final class AppModell {
         }
         if let h = vantandeHallplats {
             vantandeHallplats = nil
-            oppnaHallplats(h)
+            oppnaHallplats(h.namn)
         }
         if vantandeFortsattning != nil {
             await hamtaLive()
@@ -393,7 +411,7 @@ final class AppModell {
             }
             if (j.dag.map { $0 != dag.datum } ?? false) || (j.layout.map { $0 != dag.layout } ?? false) {
                 liveHamtad = nil
-                await ladda()
+                await ladda(anvandCache: false)
                 return
             }
             var nya: [String: LiveVagn] = [:]
@@ -404,6 +422,7 @@ final class AppModell {
             }
             live = nya
             liveHamtad = Date().addingTimeInterval(-(j.alder ?? 0))
+            uppgraderaTillLive()
             if vantandeFortsattning != nil { avslutaFortsattning() }
         } catch {
             guard !Task.isCancelled, omr == omrade, self.dag === dag else { return }
@@ -588,9 +607,9 @@ final class AppModell {
             tillfalligt("\(namn) finns inte på någon annan karta.")
             return
         }
-        vantandeHallplats = namn
+        vantandeHallplats = (omrade: forsta.nyckel, namn: namn)
         omrade = forsta.nyckel
-        tillfalligt("Byter till \(forsta.namn)")
+        tillfalligt("Byter till \(forsta.visningsnamn)")
     }
 
     /// Byter till ett annat område och väljer/följer samma vagn eller tåg där.
@@ -601,15 +620,30 @@ final class AppModell {
         }
         let linjeNamn = vi.linje?.namn ?? dag.linjer[tur.linje].namn
         let ref: String? = vagnId.hasPrefix("t") ? nil : vagnId
-        vantandeFortsattning = Fortsattning(ref: ref, linje: linjeNamn, mot: vi.mot, start: tur.start, folj: akMed)
+        vantandeFortsattning = Fortsattning(malOmrade: nyttOmrade, ref: ref, linje: linjeNamn, mot: vi.mot, start: tur.start, folj: akMed)
         folj = nil
         omrade = nyttOmrade
+    }
+
+    /// Uppgraderar ett valt/följt tidtabellsfordon ("t123") till dess riktiga
+    /// live-ref så snart realtiden för området har vaknat.
+    func uppgraderaTillLive() {
+        guard visarLive, case .vagn(let id) = valt, id.hasPrefix("t"),
+              let ti = Int(id.dropFirst()),
+              let lv = live.values.first(where: { $0.tur == ti }) else { return }
+        let foljde = folj == id
+        valt = .vagn(lv.ref)
+        if foljde { folj = lv.ref }
     }
 
     private func avslutaFortsattning() {
         guard let f = vantandeFortsattning, let dag else { return }
         // 1. Försök hitta exakt samma fordon via Västtrafiks ref i realtid.
-        if visarLive, let ref = f.ref, live[ref] != nil {
+        if visarLive, let ref = f.ref, let lv = live[ref] {
+            if lv.tur >= 0, lv.tur < dag.turer.count {
+                let l = dag.linjer[dag.turer[lv.tur].linje]
+                if !filter.syns(l) { tillfalligt("\(l.namn) är dold i filtret.") }
+            }
             vantandeFortsattning = nil
             valt = .vagn(ref)
             if f.folj { akMed(ref) } else if let lg = lage(av: ref, t: nu()) {
@@ -617,15 +651,24 @@ final class AppModell {
             }
             return
         }
-        // 2. Matcha på linje och ungefär samma starttid i tidtabellen.
-        let t = nu()
-        let bast = dag.turer.filter { tur in
-            let l = dag.linjer[tur.linje].namn
-            return (l == f.linje || (dag.linjer[tur.linje].typ == .tag && f.linje == "Tåg"))
+        // 2. Matcha på linje, destination (riktning) och starttid i tidtabellen.
+        let t = nu(), mal = f.mot.lowercased()
+        let kandidater = dag.turer.filter { tur in
+            let l = dag.linjer[tur.linje]
+            return (l.namn == f.linje || (l.typ == .tag && (f.linje == "Tåg" || f.linje == "Öresund")))
                 && abs(tur.start - f.start) < 120
                 && t >= tur.start - 60 && t <= tur.slut + 300
-        }.min { abs($0.start - f.start) < abs($1.start - f.start) }
+        }
+        let bast = kandidater.min { a, b in
+            let am = dag.namn[a.mot].lowercased(), bm = dag.namn[b.mot].lowercased()
+            let aRatt = !mal.isEmpty && (am.hasPrefix(mal) || mal.hasPrefix(am))
+            let bRatt = !mal.isEmpty && (bm.hasPrefix(mal) || mal.hasPrefix(bm))
+            if aRatt != bRatt { return aRatt }
+            return abs(a.start - f.start) < abs(b.start - f.start)
+        }
         if let tur = bast {
+            let l = dag.linjer[tur.linje]
+            if !filter.syns(l) { tillfalligt("\(l.namn) är dold i filtret.") }
             let liveId = visarLive ? live.values.first { $0.tur == tur.index }?.ref : nil
             let id = liveId ?? "t\(tur.index)"
             vantandeFortsattning = nil
@@ -656,7 +699,7 @@ final class AppModell {
     /// nummer) eller en vagn från realtiden.
     func lage(av id: String, t: Double) -> Lage? {
         guard let dag else { return nil }
-        if id.hasPrefix("t"), let i = Int(id.dropFirst()), i < dag.turer.count { return dag.lage(dag.turer[i], t) }
+        if id.hasPrefix("t"), let i = Int(id.dropFirst()), i >= 0, i < dag.turer.count { return dag.lage(dag.turer[i], t) }
         guard visarLive, let v = live[id], v.tur >= 0, v.tur < dag.turer.count else { return nil }
         let tur = dag.turer[v.tur]
         return dag.lage(tur, min(tur.slut, max(tur.start, t - v.fVisad)))
@@ -708,7 +751,7 @@ final class AppModell {
                     sokteByte = true
                     let kandidater = await sokOmrade(for: nasta, slag: vi.linje?.typ)
                     if let nytt = kandidater.first, folj == id {
-                        tillfalligt("Följer vidare i \(nytt.namn)")
+                        tillfalligt("Följer vidare i \(nytt.visningsnamn)")
                         bytaOchFolj(till: nytt.nyckel, vagnId: id, akMed: true)
                         return
                     }
@@ -771,7 +814,7 @@ final class AppModell {
 
     func vagnInfo(_ id: String) -> VagnInfo? {
         guard let dag else { return nil }
-        if id.hasPrefix("t"), let i = Int(id.dropFirst()), i < dag.turer.count {
+        if id.hasPrefix("t"), let i = Int(id.dropFirst()), i >= 0, i < dag.turer.count {
             let tur = dag.turer[i]
             return VagnInfo(linje: dag.linjer[tur.linje], tur: tur, f: 0, mot: dag.namn[tur.mot], vidare: nil, live: false, nara: nil)
         }
@@ -834,7 +877,7 @@ final class AppModell {
     func valjAvgang(_ a: Avgang, t: Double) {
         valt = .vagn(a.id)
         haptik += 1
-        guard let dag else { return }
+        guard let dag, a.tur >= 0, a.tur < dag.turer.count else { return }
         let tur = dag.turer[a.tur]
         if let lg = dag.lage(tur, min(tur.slut, max(tur.start, t - a.sen))) {
             flygTill(CGRect(x: lg.xy.x - 80, y: lg.xy.y - 80, width: 160, height: 160), maxK: 1.2)

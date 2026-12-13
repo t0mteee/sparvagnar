@@ -150,6 +150,15 @@ struct NamnJSON: Decodable {
 struct OmradeVal: Hashable {
     let nyckel: String
     let namn: String
+
+    /// Tydligt visningsnamn så det framgår var spårvagnar respektive buss, båt och tåg finns.
+    var visningsnamn: String {
+        switch nyckel {
+        case "goteborg": return "Göteborg · Spårvagnar"
+        case "goteborg-buss": return "Göteborg · Buss, båt & tåg"
+        default: return namn
+        }
+    }
 }
 
 enum Fordonstyp: String, CaseIterable {

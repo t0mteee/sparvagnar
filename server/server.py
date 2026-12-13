@@ -297,10 +297,12 @@ class Handler(BaseHTTPRequestHandler):
                 or self.client_address[0])
 
     def skicka(self, kod, data, typ, gz=False, cache="no-store", etag=None):
-        if etag and self.headers.get("If-None-Match") == etag:
+        inm = (self.headers.get("If-None-Match") or "").removeprefix("W/").strip()
+        if etag and inm == etag:
             self.send_response(304)
             self.send_header("ETag", etag)
             self.send_header("Cache-Control", cache)
+            self.send_header("Vary", "Accept-Encoding")
             self.end_headers()
             return
         if not gz and len(data) > 2000 and "gzip" in self.headers.get("Accept-Encoding", ""):
@@ -310,6 +312,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(kod)
         self.send_header("Content-Type", typ)
         self.send_header("Cache-Control", cache)
+        self.send_header("Vary", "Accept-Encoding")
         if etag:
             self.send_header("ETag", etag)
         if gz:
