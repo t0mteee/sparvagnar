@@ -17,7 +17,7 @@ Butiksnamnet gäller endast App Store. På hemskärmen heter appen Vagnkollen. A
 | Åldersgräns | Låt Apple beräkna åldern (förväntat 4+). Välj No för funktioner som saknas, None för innehållstyper som saknas och Not Applicable under Age Categories and Override. |
 | Bundle ID | `se.rahbari.trafiken` (matchar `Konfig/Lokal.xcconfig`) |
 | SKU | `vagnkollen-ios` (förslag; använd det som redan valdes när apposten skapades) |
-| Version / Build | 1.1 (Build 3) |
+| Version / Build | 1.2 (Build 4) |
 | Upphovsrätt | `2026 Saman Rahbari` |
 | Integritetspolicy (URL) | `https://raw.githubusercontent.com/t0mteee/sparvagnar/main/ios/AppStore/integritet.md` |
 | Support-URL | `https://github.com/t0mteee/sparvagnar/issues` |
@@ -73,6 +73,14 @@ PLANERA RESAN
 Kartorna visar beräknade lägen längs linjerna. När realtidsuppgifter saknas används tidtabellen. Trafikuppgifterna kommer från Västtrafiks och Trafiklabs öppna data.
 ```
 
+### Nyheter i 1.2
+```
+• Ny tågkarta för hela Västra Götaland! Följ 16 pendel- och regiontåglinjer samt 106 stationer i realtid på en egen samlad karta.
+• Följ tåg sömlöst över kommungränser – "Fortsätt se" tar dig nu direkt till den nya tågkartan.
+• Tydligare kartnamn i Göteborg (Spårvagnar respektive Buss, båt & tåg) och bättre sökning: sök på "Centralstationen" eller "Göteborg C" för både spårvagn och tåg.
+• Åtgärdad krasch vid snabbt byte mellan kartområden, smidigare uppgradering till realtid och lägre batteriförbrukning när kort är uppfällda.
+```
+
 ### Nyheter i 1.1
 ```
 • Se nästa avgångar från din favorithållplats direkt på kartan. Svep för att byta favorit.
@@ -126,6 +134,14 @@ PLAN YOUR JOURNEY
 • View the route on the map and save frequent destinations.
 
 Vehicle positions are estimates along schematic routes. When live data is unavailable, the app uses scheduled times. Transit data comes from Västtrafik and Trafiklab.
+```
+
+### What's New in 1.2
+```
+• New regional train map for Västra Götaland with 16 commuter and regional rail lines and 106 stations in real time.
+• Seamless cross-border train tracking: "Fortsätt se" now switches directly to the dedicated regional train map.
+• Clearer Gothenburg map names and improved search for Centralstationen / Göteborg C across trams and trains.
+• Fixed a crash when switching map areas quickly, improved live tracking handoff, and reduced battery usage when cards are expanded.
 ```
 
 ### What's New in 1.1
@@ -229,4 +245,4 @@ Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate l
   5. Planera din resa — reseförslag och snabblista.
   6. En sökning för alla kartor — linje 5.
 * **Ladda upp arkivet:**
-  Skapa version 1.1 på den befintliga apposten. Öppna `ios/build/Vagnkollen-1.1.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen-1.1.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/export.plist`).
+  Skapa version 1.2 på den befintliga apposten. Öppna `ios/build/Vagnkollen-1.2.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen-1.2.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/upload-1.1.plist`).
