@@ -10,9 +10,9 @@ Butiksnamnet gäller endast App Store. På hemskärmen heter appen Vagnkollen. A
 |---|---|
 | Namn | Vagnkollen för Västtrafik |
 | Primärt språk | Svenska |
-| Sekundärt språk (valfritt) | English (U.S.) |
-| Kategori (primär) | Navigering (*Navigation*) |
-| Kategori (sekundär) | Resor (*Travel*) |
+| Sekundärt språk (rekommenderat för Sverige-ASO) | English (U.K.) *(indexeras tillsammans med svenska i svenska App Store)* |
+| Kategori (primär) | Resor (*Travel*) |
+| Kategori (sekundär) | Navigering (*Navigation*) |
 | Pris | Gratis (*Free*) |
 | Åldersgräns | Låt Apple beräkna åldern (förväntat 4+). Välj No för funktioner som saknas, None för innehållstyper som saknas och Not Applicable under Age Categories and Override. |
 | Bundle ID | `se.rahbari.trafiken` (matchar `Konfig/Lokal.xcconfig`) |
@@ -35,24 +35,24 @@ Vagnkollen för Västtrafik
 
 ### Undertitel
 ```
-Spårvagn & buss i Göteborg
+Spårvagn, buss & tåg Göteborg
 ```
 
 ### Sökord
 ```
-tåg,båt,livekarta,realtid,avgångar,hållplats,tidtabell,reseplanerare,karta,borås,pendel
+realtid,live,karta,avgångar,tidtabell,hållplats,reseplanerare,kollektivtrafik,pendeltåg,båt,gbg,resa
 ```
 
 ### Kampanjtext
 ```
-Var är min spårvagn? Följ den på kartan, se nästa avgång från din favorit direkt när du öppnar appen och planera resor i Göteborg och Västsverige.
+Var är spårvagnen eller tåget? Följ trafiken live på kartan, se nästa avgång från din favorit och planera resor i Göteborg och Västra Götaland.
 ```
 
 ### Beskrivning
 ```
 Står du på Brunnsparken och väntar på femman? Sök på linjen eller tryck på en spårvagn på kartan. Se vart den är på väg, om den är försenad och vilka hållplatser den har kvar.
 
-Vagnkollen visar Västtrafiks spårvagnar, bussar, tåg och båtar på linjekartor över Göteborg, Kungsbacka, Borås och fler orter i Västsverige.
+Vagnkollen visar Västtrafiks spårvagnar, bussar, tåg och båtar på linjekartor över Göteborg, hela Västra Götalands tågnät, Kungsbacka, Borås och fler orter i Västsverige.
 
 NÄSTA AVGÅNG
 • Stjärnmärk din hållplats så ser du nästa avgångar direkt på kartan.
@@ -90,7 +90,9 @@ Kartorna visar beräknade lägen längs linjerna. När realtidsuppgifter saknas 
 • Vi har också förbättrat reseplaneringen när uppkopplingen är svag.
 ```
 
-## 3. English (optional storefront localization)
+## 3. English (U.K.) — cross-lokalisering för svenska App Store
+
+> **Tips:** Lägg till **English (U.K.)** (inte English U.S.) samtidigt som **Primary Language** behålls på **Swedish**. Apple indexerar både `Swedish` och `English (U.K.)` i svenska App Store, vilket ger dubbel nyckelordsyta och fångar engelsktalande användare i Sverige.
 
 ### Name
 ```
@@ -99,32 +101,33 @@ Vagnkollen för Västtrafik
 
 ### Subtitle
 ```
-Gothenburg tram & bus map
+Gothenburg tram, bus & train
 ```
 
 ### Keywords
 ```
-train,ferry,sweden,transit,departures,timetable,realtime,trip,planner,stops,live,travel,rail,commute
+live,map,ferry,transit,departures,timetable,realtime,planner,stops,sweden,rail,commute,delays,trip
 ```
 
 ### Promotional Text
 ```
-Where’s your tram? Follow it on the map, check departures from your favorite stop and plan journeys in Gothenburg and West Sweden. The app is in Swedish.
+Where’s your tram or train? Follow live transit maps for Gothenburg and Västra Götaland, check favourite stops and plan journeys. Interface in Swedish.
 ```
 
 ### Description
 ```
-Waiting for the number 5 at Brunnsparken? Search for the line or tap a tram on the map to see its destination, delays and upcoming stops.
+Waiting for the number 5 at Brunnsparken? Search for the line or tap a tram, bus or train on the map to see its destination, delays and upcoming stops.
 
-Vagnkollen shows Västtrafik trams, buses, trains and ferries on schematic maps of Gothenburg, Kungsbacka, Borås and other parts of West Sweden. The interface is in Swedish.
+Vagnkollen shows Västtrafik trams, buses, trains and ferries on schematic live maps of Gothenburg, the Västra Götaland regional rail network, Kungsbacka, Borås and other parts of West Sweden. The interface is in Swedish.
 
 NEXT DEPARTURES
 • Star a stop to see departures on the map as soon as you open the app.
-• Swipe between favorites or tap to see the full departure board.
+• Swipe between favourites or tap to see the full departure board.
 • Find the nearest stop using your location.
 
 FOLLOW A VEHICLE
 • Search for stops and lines across all map areas.
+• Follow regional and commuter trains across Västra Götaland on the dedicated train map.
 • Tap Åk med to follow a vehicle along its route.
 • Filter lines and transport modes and choose a light or dark theme.
 
