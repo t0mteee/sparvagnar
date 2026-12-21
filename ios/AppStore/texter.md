@@ -17,7 +17,7 @@ Butiksnamnet gäller endast App Store. På hemskärmen heter appen Vagnkollen. A
 | Åldersgräns | Låt Apple beräkna åldern (förväntat 4+). Välj No för funktioner som saknas, None för innehållstyper som saknas och Not Applicable under Age Categories and Override. |
 | Bundle ID | `se.rahbari.trafiken` (matchar `Konfig/Lokal.xcconfig`) |
 | SKU | `vagnkollen-ios` (förslag; använd det som redan valdes när apposten skapades) |
-| Version / Build | 1.2 (Build 4) |
+| Version / Build | 1.2.1 (Build 5) |
 | Upphovsrätt | `2026 Saman Rahbari` |
 | Integritetspolicy (URL) | `https://raw.githubusercontent.com/t0mteee/sparvagnar/main/ios/AppStore/integritet.md` |
 | Support-URL | `https://github.com/t0mteee/sparvagnar/issues` |
@@ -248,4 +248,4 @@ Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate l
   5. Planera din resa — reseförslag och snabblista.
   6. En sökning för alla kartor — linje 5.
 * **Ladda upp arkivet:**
-  Skapa version 1.2 på den befintliga apposten. Öppna `ios/build/Vagnkollen-1.2.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen-1.2.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/upload-1.1.plist`).
+  Skapa version 1.2.1 på den befintliga apposten. Öppna `ios/build/Vagnkollen-1.2.1.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen-1.2.1.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/upload-1.1.plist`).
