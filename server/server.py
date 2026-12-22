@@ -14,7 +14,8 @@ serversidan. Bara standardbiblioteket, ingen pip.
 
 omrade är en nyckel i omraden.py: goteborg (spårvagnarna, standard),
 goteborg-buss, kungsbacka, boras och så vidare. Tidtabellen hämtas från
-Trafiklab högst en gång per dygn.
+Trafiklab högst en gång per dygn, och morgondagens turer räknas fram sent på
+kvällen så att de finns vid midnatt.
 Positionerna hämtas var 5:e sekund, men bara för områden som någon har öppna.
 """
 import concurrent.futures
@@ -30,7 +31,8 @@ import time
 import traceback
 import urllib.parse
 import urllib.request
-from datetime import timedelta
+import zipfile
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -51,12 +53,17 @@ ZIP = DATA / "vt.zip"
 INTERVALL = 5
 FEL_NYCKEL = "VASTTRAFIK_KEY och VASTTRAFIK_SECRET saknas i .env."
 TITTAR_S = 60          # så länge efter senaste anropet räknas sidan som öppen
+FARSK_S = 25           # så gamla positioner visas utan att sidan får veta att något är fel
+KVALL = 22             # från den timmen görs morgondagens turer i ordning
 STANDARD = "goteborg"
 # Filer i web/ som serveras som de är. Bara de här, så att inget annat i
 # mappen kan hämtas.
 STATISKA = {"/manifest.webmanifest": "application/manifest+json", "/ikon-180.png": "image/png",
-            "/ikon-192.png": "image/png", "/ikon-512.png": "image/png",
-            "/resa.js": "text/javascript; charset=utf-8"}
+            "/ikon-192.png": "image/png", "/ikon-512.png": "image/png"}
+# Sidans kod. Läses per anrop, och webbläsaren frågar alltid om den har ändrats,
+# så att sidan och reseplaneringen aldrig är från olika versioner.
+KOD = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"),
+       "/resa.js": ("resa.js", "text/javascript; charset=utf-8")}
 
 lager = threading.Lock()
 VT = realtid.Vasttrafik(VT_NYCKEL, VT_HEMLIGHET) if VT_NYCKEL and VT_HEMLIGHET else None
@@ -72,12 +79,14 @@ class Omrade:
         # Kartan och layouten läses en gång, tillsammans, och får ett gemensamt
         # versionsnummer. Sidan hämtar kartan med versionen i adressen, så att en
         # gammal kopia i webbläsarens cache aldrig kan blandas med nya vagnlägen.
-        self.karta = (mapp / "karta.svg").read_bytes()
+        # Den packas också en gång; det tar för lång tid att göra per anrop.
+        karta = (mapp / "karta.svg").read_bytes()
         text = (mapp / "layout.json").read_bytes()
         self.layout = json.loads(text)
-        self.version = hashlib.sha1(self.karta + text).hexdigest()[:12]
+        self.version = hashlib.sha1(karta + text).hexdigest()[:12]
         self.karta_etag = f'"{self.version}"'
-        self.vektor = gzip.compress(json.dumps(dict(vektor(self.karta), version=self.version),
+        self.karta = gzip.compress(karta)
+        self.vektor = gzip.compress(json.dumps(dict(vektor(karta), version=self.version),
                                                ensure_ascii=False, separators=(",", ":")).encode())
         self.station_namn = {n for n, _, _ in self.layout["stationer"]}
         rutor = [conf["ruta"]] if conf.get("ruta") else conf["positioner"]
@@ -85,7 +94,7 @@ class Omrade:
                      max(r[2] for r in rutor), max(r[3] for r in rutor))
         self.slag = {tidtabell.fordonstyp(t) for t in conf["typer"]}
         self.dag = None          # intern dagsdata
-        self.dag_etag = None
+        self.dag_id = None       # vilka turer det är: datum och en summa av innehållet
         self.klient = None       # gzippad JSON till sidan
         self.matchning = None
         self.live = {"vagnar": [], "tid": 0}
@@ -97,7 +106,6 @@ class Omrade:
 OMR = {k: Omrade(k, c) for k, c in OMRADEN.items() if (ROT / c["layout"] / "layout.json").exists()}
 LISTA = [[k, o.conf["namn"]] for k, o in OMR.items()]
 RUTOR = {k: list(o.ruta) for k, o in OMR.items()}
-LISTA_HASH = hashlib.sha1(json.dumps([LISTA, RUTOR], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:6]
 
 
 def logg(*a):
@@ -119,79 +127,186 @@ def satt_status(omr, **kw):
 
 # ---------- Tidtabellen ----------
 
+def tidtabell_fel(omr, e):
+    """Felet syns i /api/status. Har området redan turer fortsätter det med dem."""
+    satt_status(omr, tidtabell_fel=str(e))
+    if not omr.klient:
+        satt_status(omr, tidtabell=f"fel: {e}")
+
+
+class Gtfs:
+    """När Trafiklab får frågas igen efter ett misslyckat försök.
+
+    Trafiklab tillåter 60 hämtningar på 30 dagar, så pausen fördubblas för varje
+    försök i rad som inte går, från fem minuter till fyra timmar.
+    """
+    KORT, LANG = 300, 4 * 3600
+    nasta, paus = 0.0, KORT
+
+
 def hamta_gtfs():
-    """Hämtar Västtrafiks GTFS från Trafiklab om filen saknas eller är äldre än 20 timmar."""
-    if not TL_NYCKEL:
+    """Hämtar Västtrafiks GTFS från Trafiklab om filen saknas eller är äldre än 20 timmar.
+
+    Går det inte behålls den gamla filen, som räcker flera veckor framåt.
+    """
+    if not TL_NYCKEL or time.time() < Gtfs.nasta:
         return
-    if ZIP.exists() and time.time() - ZIP.stat().st_mtime < 20 * 3600:
+    if zipfile.is_zipfile(ZIP) and time.time() - ZIP.stat().st_mtime < 20 * 3600:
         return
     logg("hämtar tidtabellen från Trafiklab")
     for omr in OMR.values():
-        satt_status(omr, tidtabell="hämtar från Trafiklab")
+        if not omr.klient:
+            satt_status(omr, tidtabell="hämtar från Trafiklab")
     req = urllib.request.Request(f"https://opendata.samtrafiken.se/gtfs/vt/vt.zip?key={TL_NYCKEL}",
                                  headers={"Accept-Encoding": "gzip"})
     tmp = ZIP.with_suffix(".tmp")
-    with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
-        kalla = gzip.GzipFile(fileobj=r) if r.headers.get("Content-Encoding") == "gzip" else r
-        while bit := kalla.read(1 << 20):
-            f.write(bit)
-    tmp.replace(ZIP)
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
+            kalla = gzip.GzipFile(fileobj=r) if r.headers.get("Content-Encoding") == "gzip" else r
+            while bit := kalla.read(1 << 20):
+                f.write(bit)
+        if not zipfile.is_zipfile(tmp):
+            raise ValueError("filen från Trafiklab är inte hel")
+        tmp.replace(ZIP)
+    except Exception as e:
+        tmp.unlink(missing_ok=True)
+        Gtfs.nasta, Gtfs.paus = time.time() + Gtfs.paus, min(Gtfs.LANG, Gtfs.paus * 2)
+        logg("tidtabellen gick inte att hämta:", dolj(repr(e)))
+        for omr in OMR.values():
+            tidtabell_fel(omr, e)
+        return
+    Gtfs.nasta, Gtfs.paus = 0.0, Gtfs.KORT
+    for omr in OMR.values():
+        satt_status(omr, tidtabell_fel=None)
     logg("tidtabellen hämtad,", ZIP.stat().st_size // 1_000_000, "MB")
 
 
+def dagsfil(omr, dag):
+    return DATA / f"dag-{omr.nyckel}-v{tidtabell.VERSION}-{dag.isoformat()}.json.gz"
+
+
+def aktuell_fil(fil):
+    """Om dagsfilen finns och är gjord ur den tidtabell som ligger på disken."""
+    return fil.exists() and fil.stat().st_mtime >= ZIP.stat().st_mtime
+
+
 def bygg(omr, dag):
-    cache = DATA / f"dag-{omr.nyckel}-v{tidtabell.VERSION}-{dag.isoformat()}.json.gz"
-    if cache.exists() and cache.stat().st_mtime >= ZIP.stat().st_mtime:
-        with gzip.open(cache, "rt", encoding="utf-8") as f:
-            d = json.load(f)
-        d["former"] = {k: [tuple(p) for p in v] for k, v in d["former"].items()}
-        d["stationer"] = {k: tuple(v) for k, v in d["stationer"].items()}
-        return d
+    """Räknar fram områdets turer en dag och sparar dem på disken."""
     logg(f"bygger tidtabellen för {omr.conf['namn']} {dag}")
-    satt_status(omr, tidtabell=f"bygger {dag}")
     t0 = time.time()
     d = tidtabell.bygg_dag(ZIP, dag, omr.conf["typer"], omr.conf["ruta"], omr.conf.get("bara"))
-    with gzip.open(cache, "wt", encoding="utf-8") as f:
+    # Skrivs färdig vid sidan om, så att ett strömavbrott inte lämnar en halv fil.
+    fil = dagsfil(omr, dag)
+    tmp = fil.with_suffix(".tmp")
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
-    # dag-<område>-v<ver>-ÅÅÅÅ-MM-DD.json.gz; äldre än i förrgår tas bort.
+    tmp.replace(fil)
+    logg(f"tidtabellen för {omr.conf['namn']} {dag}: {len(d['turer'])} turer på {time.time() - t0:.0f} s")
+    return d
+
+
+def dagens_turer(omr, dag):
+    fil = dagsfil(omr, dag)
+    if aktuell_fil(fil):
+        try:
+            with gzip.open(fil, "rt", encoding="utf-8") as f:
+                d = json.load(f)
+            d["former"] = {k: [tuple(p) for p in v] for k, v in d["former"].items()}
+            d["stationer"] = {k: tuple(v) for k, v in d["stationer"].items()}
+            return d
+        except (OSError, EOFError, ValueError, KeyError) as e:
+            logg(f"{fil.name} går inte att läsa, bygger om den:", repr(e))
+    if not omr.klient:
+        satt_status(omr, tidtabell=f"bygger {dag}")
+    return bygg(omr, dag)
+
+
+def stada(dag):
+    """dag-<område>-v<ver>-ÅÅÅÅ-MM-DD.json.gz; äldre än i förrgår tas bort."""
     grans = (dag - timedelta(days=2)).isoformat()
     for gammal in DATA.glob("dag-*.json.gz"):
         m = re.search(r"(\d{4}-\d{2}-\d{2})\.json\.gz$", gammal.name)
         if m and m.group(1) < grans:
             gammal.unlink()
-    logg(f"tidtabellen för {omr.conf['namn']} {dag}: {len(d['turer'])} turer på {time.time() - t0:.0f} s")
-    return d
+
+
+def satt_dag(omr, idag):
+    """Byter områdets turer till dagens, om det inte redan är gjort."""
+    with lager:
+        aktuell = omr.dag and omr.dag["dag"]
+    if aktuell == idag.isoformat():
+        return
+    d = dagens_turer(omr, idag)
+    k = dict(tidtabell.klientdata(d, omr.layout), layout=omr.version, omrade=omr.nyckel, omraden=LISTA, omradeRutor=RUTOR)
+    # Realtiden pekar ut turerna med deras nummer i listan. Numret på dagen säger
+    # vilken lista det är, så att sidan märker om den har en annan.
+    summa = hashlib.sha1(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:10]
+    k["id"] = f"{idag.isoformat()}-{summa}"
+    klient = gzip.compress(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode())
+    matchning = realtid.Matchning(d, k["id"])
+    with lager:
+        omr.dag, omr.dag_id, omr.klient, omr.matchning = d, k["id"], klient, matchning
+    satt_status(omr, tidtabell=f"{idag}, version {d['version']}, {len(d['turer'])} turer")
+
+
+def tidtabell_varv(forsokt):
+    """Ett varv: hämta filen om det är dags, byt till dagens turer och förbered morgondagens."""
+    DATA.mkdir(parents=True, exist_ok=True)
+    hamta_gtfs()
+    if not ZIP.exists():
+        if not TL_NYCKEL:
+            for omr in OMR.values():
+                satt_status(omr, tidtabell="ingen tidtabell: TRAFIKLAB_KEY saknas i .env")
+        return
+    for omr in OMR.values():
+        try:
+            satt_dag(omr, tidtabell.stockholm_nu().date())
+        except Exception as e:
+            logg(f"tidtabellen för {omr.conf['namn']}:", repr(e))
+            traceback.print_exc()
+            tidtabell_fel(omr, e)
+    kvall = tidtabell.stockholm_nu()
+    stada(kvall.date())
+    if kvall.hour < KVALL:
+        return
+    imorgon = kvall.date() + timedelta(days=1)
+    for omr in OMR.values():
+        if tidtabell.stockholm_nu().date() >= imorgon:
+            return      # midnatt hann passera: dagens turer går först
+        nyckel = (omr.nyckel, imorgon, ZIP.stat().st_mtime)
+        if nyckel in forsokt or aktuell_fil(dagsfil(omr, imorgon)):
+            continue
+        forsokt.add(nyckel)     # ett försök per kväll; går det inte görs det om vid midnatt
+        try:
+            bygg(omr, imorgon)
+        except Exception as e:
+            logg(f"morgondagens tidtabell för {omr.conf['namn']}:", repr(e))
+
+
+def till_nasta_varv(nu):
+    """Sekunder till nästa varv: en minut, men aldrig förbi midnatt."""
+    return max(1, min(60, 86401 - (nu.hour * 3600 + nu.minute * 60 + nu.second)))
 
 
 def tidtabell_loop():
+    forsokt = set()
     while True:
-        for omr in OMR.values():
-            try:
-                DATA.mkdir(parents=True, exist_ok=True)
-                hamta_gtfs()
-                if not ZIP.exists():
-                    satt_status(omr, tidtabell="ingen tidtabell: TRAFIKLAB_KEY saknas i .env")
-                    continue
-                idag = tidtabell.stockholm_nu().date()
-                with lager:
-                    aktuell = omr.dag and omr.dag["dag"]
-                if aktuell != idag.isoformat():
-                    d = bygg(omr, idag)
-                    k = dict(tidtabell.klientdata(d, omr.layout), layout=omr.version, omrade=omr.nyckel,
-                             omraden=LISTA, omradeRutor=RUTOR)
-                    klient = gzip.compress(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode())
-                    dag_etag = f'"{idag.isoformat()}-{omr.version}-{LISTA_HASH}"'
-                    with lager:
-                        omr.dag, omr.dag_etag, omr.klient, omr.matchning = d, dag_etag, klient, realtid.Matchning(d)
-                    satt_status(omr, tidtabell=f"{idag}, version {d['version']}, {len(d['turer'])} turer")
-            except Exception as e:
-                logg(f"tidtabellen för {omr.conf['namn']}:", repr(e))
-                traceback.print_exc()
-                satt_status(omr, tidtabell=f"fel: {e}")
-        time.sleep(60)
+        try:
+            tidtabell_varv(forsokt)
+        except Exception as e:
+            logg("tidtabellen:", dolj(repr(e)))
+            traceback.print_exc()
+        time.sleep(till_nasta_varv(tidtabell.stockholm_nu()))
 
 
 # ---------- Realtiden ----------
+
+def sekunder_in(dag, nu):
+    """Sekunder efter midnatt den dag turerna gäller. Strax efter midnatt kan de
+    fortfarande vara gårdagens, och då räknas tiden vidare förbi 24."""
+    dygn = (nu.date() - date.fromisoformat(dag)).days
+    return dygn * 86400 + nu.hour * 3600 + nu.minute * 60 + nu.second + nu.microsecond / 1e6
+
 
 def realtid_loop():
     if not VT:
@@ -207,11 +322,11 @@ def realtid_loop():
         start = time.time()
         try:
             vagnar = VT.positioner(omr.conf["positioner"], omr.conf["lagen"])
-            nu_dt = tidtabell.stockholm_nu()
-            nu = nu_dt.hour * 3600 + nu_dt.minute * 60 + nu_dt.second + nu_dt.microsecond / 1e6
+            nu = sekunder_in(matchning.dag["dag"], tidtabell.stockholm_nu())
             ut = matchning.matcha(vagnar, nu)
             with lager:
-                omr.live = {"vagnar": ut, "tid": time.time(), "nu": round(nu, 1), "dag": matchning.dag["dag"]}
+                omr.live = {"vagnar": ut, "tid": time.time(), "nu": round(nu, 1), "dag": matchning.dag["dag"],
+                            "dagid": matchning.id}
             satt_status(omr, realtid=f"{len(ut)} vagnar, {sum(1 for v in ut if v['tur'] >= 0)} kopplade",
                         realtid_fel=None)
             ny_paus = INTERVALL
@@ -289,8 +404,15 @@ def hitta_omraden(fraga):
 # ---------- Webben ----------
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 60        # en uppkoppling som inte säger något släpps
+
     def log_message(self, *a):
         pass
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        super().end_headers()
 
     def klient_ip(self):
         return (self.headers.get("CF-Connecting-IP")
@@ -320,7 +442,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        if self.command != "HEAD":
+            self.wfile.write(data)
 
     def json(self, kod, obj):
         self.skicka(kod, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
@@ -328,13 +451,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         vag, _, fraga = self.path.partition("?")
         omr = OMR.get(urllib.parse.parse_qs(fraga).get("omrade", [STANDARD])[0])
-        if vag in ("/", "/index.html"):
-            self.skicka(200, (ROT / "web" / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if vag in KOD:
+            fil, typ = KOD[vag]
+            data = (ROT / "web" / fil).read_bytes()
+            self.skicka(200, data, typ, cache="no-cache", etag=f'"{hashlib.sha1(data).hexdigest()[:12]}"')
         elif vag in STATISKA:
             self.skicka(200, (ROT / "web" / vag[1:]).read_bytes(), STATISKA[vag], cache="max-age=86400")
         elif vag == "/api/status":
             with lager:
-                self.json(200, {k: dict(o.status, tittare_for_s=round(time.time() - o.tittare)) for k, o in OMR.items()})
+                self.json(200, {k: dict(o.status, tittare_for_s=round(time.time() - o.tittare) if o.tittare else None)
+                                for k, o in OMR.items()})
         elif vag == "/api/hitta":
             kod, svar = hitta_omraden(fraga)
             self.json(kod, svar)
@@ -344,28 +470,35 @@ class Handler(BaseHTTPRequestHandler):
         elif omr is None:
             self.json(404, {"fel": "området finns inte"})
         elif vag == "/karta.svg":
-            self.skicka(200, omr.karta, "image/svg+xml", cache="public, max-age=3600", etag=omr.karta_etag)
+            self.skicka(200, omr.karta, "image/svg+xml", gz=True, cache="public, max-age=3600", etag=omr.karta_etag)
         elif vag == "/api/karta":
             self.skicka(200, omr.vektor, "application/json; charset=utf-8", gz=True,
                         cache="public, max-age=3600", etag=omr.karta_etag)
         elif vag == "/api/dag":
             with lager:
-                klient, etag = omr.klient, omr.dag_etag
+                klient, etag, status = omr.klient, f'"{omr.dag_id}"', omr.status["tidtabell"]
             if klient:
                 self.skicka(200, klient, "application/json; charset=utf-8", gz=True,
-                            cache="public, max-age=300", etag=etag)
+                            cache="public, no-cache", etag=etag)
             else:
-                self.json(503, {"fel": omr.status["tidtabell"]})
+                # Sidan visar texten för den som tittar; detaljerna står i /api/status.
+                self.json(503, {"fel": "Dagens tidtabell går inte att hämta just nu."
+                                if status.startswith(("fel", "ingen")) else "Dagens tidtabell görs i ordning."})
         elif vag == "/api/live":
             with lager:
                 omr.tittare = time.time()
-                live, status = dict(omr.live), dict(omr.status)
-            live["fel"] = status.get("realtid_fel") or (None if VT else FEL_NYCKEL)
+                live, status, aktuell = dict(omr.live), dict(omr.status), omr.dag_id
             live["alder"] = round(time.time() - live["tid"], 1) if live["tid"] else None
-            live["layout"] = omr.version
+            # Ett enstaka misslyckat anrop märks inte: positionerna räcker en stund.
+            # Detaljerna står i /api/status.
+            gamla = live["alder"] is None or live["alder"] > FARSK_S
+            live["fel"] = "Västtrafik svarar inte just nu." if gamla and (status.get("realtid_fel") or not VT) else None
+            live["layout"], live["aktuell"] = omr.version, aktuell
             self.json(200, live)
         else:
             self.json(404, {"fel": "finns inte"})
+
+    do_HEAD = do_GET
 
 
 if __name__ == "__main__":

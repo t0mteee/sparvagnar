@@ -120,8 +120,8 @@ def _plats_vid(stopp, t):
 
 
 class Matchning:
-    def __init__(self, dag):
-        self.dag = dag
+    def __init__(self, dag, id=None):
+        self.dag, self.id = dag, id     # id skickas med positionerna, se satt_dag i server.py
         self.per_linje = {}
         for i, t in enumerate(dag["turer"]):
             self.per_linje.setdefault(t["linje"], []).append(i)

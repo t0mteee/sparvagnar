@@ -86,14 +86,22 @@ sekund så länge någon har sidan öppen, hur många som än tittar.
 Servern (`server/`) är Python med bara standardbiblioteket:
 
 - `tidtabell.py` hämtar Västtrafiks GTFS från Trafiklab högst en gång per
-  dygn och bygger dagens spårvagnsturer, cachade i `data/`.
+  dygn och bygger dagens spårvagnsturer, cachade i `data/`. Går det inte
+  att hämta används den förra filen, och nästa försök väntar allt längre (från fem
+  minuter till fyra timmar). Från klockan 22 byggs morgondagens turer, så att
+  bytet vid midnatt går på en gång.
 - `realtid.py` hämtar positionerna och kopplar varje vagn till sin tur: samma
   linje och skylt, och den tur där positionen ligger längs spåret närmast i
   tid. Skillnaden blir vagnens försening.
 - `server.py` serverar sidan (`web/index.html`), områdets karta och
   API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta` och
-  `/api/status`. Kartan och `/api/dag` skickar `ETag` och `Cache-Control` för
-  snabb lokal cache, och realtiden hämtas parallellt per aktivt område.
+  `/api/status`. Sidan, kartan och `/api/dag` skickar `ETag`, så att de bara
+  hämtas om när de har ändrats, och realtiden hämtas parallellt per aktivt
+  område. Realtiden pekar ut turerna med deras nummer i dagens lista. Därför
+  har listan ett `id`, och `/api/live` säger vilken lista positionerna hör
+  till (`dagid`) och vilken som gäller nu (`aktuell`). Skiljer de sig hämtar
+  sidan och appen dagen på nytt. Felen i klartext står bara i `/api/status`
+  (`tidtabell_fel` och `realtid_fel`).
 - `omraden.py` anger områdena: vilka slags fordon, rutan de avgränsas av,
   vilka linjer och var kartan ligger. Området `tag` är den gemensamma kartan
   över pendel- och regiontågen.

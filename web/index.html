@@ -20,7 +20,7 @@
 /* Kartan fyller skärmen; instrumenten flyter ovanpå i hörnen.
    Natt: kontrollrum. Dag: ljust, som en tryckt linjekarta. */
 :root {
-  --bg: #0b1016; --panel: rgba(16, 23, 31, 0.95); --rule: #223040; --knapp: #182230;
+  --bg: #0b1016; --panel: rgba(16, 23, 31, 0.95); --ruta: #10171f; --rule: #223040; --knapp: #182230;
   --text: #dce5ee; --muted: #8395a7; --signal: #ffb547; --live: #5fd38d;
   --kant: #0b1016; --prick: #e4ebf2; --prick-kant: #0b1016; --namn: #a7b6c4; --vit-kant: #0b1016; --svart-kant: #7b8a99;
   --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
@@ -28,7 +28,7 @@
   color-scheme: dark;
 }
 :root[data-tema="dag"] {
-  --bg: #f2f5f7; --panel: rgba(255, 255, 255, 0.96); --rule: #d3dbe2; --knapp: #eef2f5;
+  --bg: #f2f5f7; --panel: rgba(255, 255, 255, 0.96); --ruta: #ffffff; --rule: #d3dbe2; --knapp: #eef2f5;
   --text: #14212c; --muted: #586a7a; --signal: #b85f00; --live: #14874a;
   --kant: #ffffff; --prick: #ffffff; --prick-kant: #14212c; --namn: #23313e; --vit-kant: #8a98a6; --svart-kant: #ffffff;
   color-scheme: light;
@@ -72,13 +72,15 @@ body {
   position: absolute; z-index: 2;
   background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
 }
+/* Rutor som läggs ovanpå menyerna är täta, så att det under inte lyser igenom. */
+.kort, .meny, .filter-ruta, .om-ruta { background: var(--ruta); }
 button {
   font: inherit; font-size: 16px; font-weight: 600; color: var(--text);
   background: var(--knapp); border: 1px solid var(--rule); border-radius: 6px;
   padding: 6px 12px; cursor: pointer; min-height: 38px;
 }
 button:hover { border-color: var(--muted); }
-button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 button[aria-pressed="true"] { background: var(--signal); color: #1a1205; border-color: var(--signal); }
 a { color: var(--signal); }
 
@@ -226,7 +228,8 @@ a { color: var(--signal); }
 .r-gang { color: var(--muted); font-size: 14px; }
 .r-pil { color: var(--muted); }
 .r-om { display: flex; gap: 6px; font-size: 14px; color: var(--muted); }
-.r-om b:last-child { margin-left: auto; }
+.r-om .r-nedrakning { margin-left: auto; }
+#r-info:empty { display: none; }
 .r-rod { color: #e5484d; }
 .r-tillbaka { justify-self: start; color: var(--signal); }
 .r-fard { display: grid; gap: 4px; }
@@ -256,7 +259,7 @@ a { color: var(--signal); }
 .tavla .om { font-family: var(--mono); font-size: 15px; font-weight: 600; text-align: right; }
 .tavla .om.nu { color: var(--live); }
 .tavla .mot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tom { color: var(--muted); font-size: 16px; }
+.tom { margin: 0; color: var(--muted); font-size: 16px; }
 
 .om-ruta {
   z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -298,6 +301,13 @@ a { color: var(--signal); }
   .topp h1 { font-size: 12px; }
   .status { font-size: 15px; }
 }
+/* Telefonen ligger ned: knapparna i två spalter, så att alla får plats ovanför menyn. */
+@media (max-height: 480px) {
+  .ikoner { grid-template-rows: repeat(4, auto); grid-auto-flow: column; direction: rtl; gap: 6px; }
+  .ikon { width: 42px; height: 42px; }
+  .kort, .filter-ruta { right: max(110px, calc(env(safe-area-inset-right, 0px) + 104px)); max-height: calc(100% - 20px); z-index: 3; }
+  .fakta { -webkit-line-clamp: 1; line-clamp: 1; min-height: 1.3em; }
+}
 @media (prefers-reduced-motion: reduce) { .lage.live::before { animation: none; } }
 </style>
 </head>
@@ -338,14 +348,14 @@ a { color: var(--signal); }
     </button>
   </nav>
 
-  <section class="panel kort" id="kort" hidden aria-live="polite">
+  <section class="panel kort" id="kort" hidden aria-labelledby="k-huvud">
     <button class="stang" id="stang" aria-label="Stäng">✕</button>
-    <div class="huvud" id="k-huvud"></div>
+    <div class="huvud" id="k-huvud" aria-live="polite"></div>
     <div id="k-innehall"></div>
     <div class="knapprad" id="k-knappar"></div>
   </section>
 
-  <section class="panel kort" id="resa" hidden aria-live="polite" aria-label="Planera en resa">
+  <section class="panel kort" id="resa" hidden aria-label="Planera en resa">
     <button class="stang" id="r-stang" aria-label="Stäng">✕</button>
     <div id="r-innehall"></div>
   </section>
@@ -358,7 +368,7 @@ a { color: var(--signal); }
       <input type="range" id="tid" min="0" max="86399" step="60" aria-label="Tid på dygnet">
     </div>
     <div class="linjer" id="linjer" aria-label="Välj en linje"></div>
-    <p class="fakta" id="fakta" aria-live="polite"></p>
+    <p class="fakta" id="fakta" role="button" tabindex="0"></p>
   </section>
 
   <div class="panel toast" id="toast" hidden role="status"></div>
@@ -434,13 +444,23 @@ a { color: var(--signal); }
   let kartaFel = false, markerad = null, uppdrag = null, konfetti = [], faktaIdx = 0, senastAntalPerLinje = new Map();
 
   // ---------- Klockan ----------
-  const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  // Klockan i Sverige: datorns klocka plus skillnaden mot UTC, som slås upp en
+  // gång i minuten i stället för för varje bild som ritas.
+  const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  let skift = 0, skiftTill = 0;
   function stockholmNu() {
-    const p = Object.fromEntries(fmt.formatToParts(new Date()).map(x => [x.type, x.value]));
-    return +p.hour * 3600 + +p.minute * 60 + +p.second + (Date.now() % 1000) / 1000;
+    const n = Date.now();
+    if (n >= skiftTill || n < skiftTill - 60000) {
+      const p = Object.fromEntries(fmt.formatToParts(n).map(x => [x.type, +x.value]));
+      skift = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(n / 1000) * 1000;
+      skiftTill = (Math.floor(n / 60000) + 1) * 60000;
+    }
+    return ((n + skift) % 86400000) / 1000;
   }
-  const klocka = { bas: 0, ankare: 0, fart: 1, foljer: true };
-  const nu = () => klocka.foljer ? stockholmNu()
+  // dygn är 86400 den korta stund efter midnatt då servern ännu räknar med gårdagens turer.
+  const klocka = { bas: 0, ankare: 0, fart: 1, foljer: true, dygn: 0 };
+  const nu = () => klocka.foljer ? stockholmNu() + (klocka.dygn && harLive() ? klocka.dygn : 0)
     : (((klocka.bas + (performance.now() - klocka.ankare) / 1000 * klocka.fart) % 86400) + 86400) % 86400;
   const tid = s => { s = ((Math.round(s) % 86400) + 86400) % 86400;
     return [s / 3600 | 0, (s / 60 | 0) % 60].map(v => String(v).padStart(2, "0")).join(":"); };
@@ -465,9 +485,11 @@ a { color: var(--signal); }
     $("tema").innerHTML = namn === "dag" ? IKON.mane : IKON.sol;
     $("tema").setAttribute("aria-label", namn === "dag" ? "Byt till natt" : "Byt till dag");
   }
-  const timme = stockholmNu() / 3600;
-  satTema(las("tema", timme >= 6 && timme < 20 ? "dag" : "natt"));
-  $("tema").onclick = () => { satTema(T.namn === "dag" ? "natt" : "dag"); spara("tema", T.namn); };
+  // Temat följer dygnet tills man väljer själv, och igen när man väljer det som ändå gäller.
+  const dygnetsTema = () => { const h = stockholmNu() / 3600; return h >= 6 && h < 20 ? "dag" : "natt"; };
+  satTema(las("tema", "") || dygnetsTema());
+  setInterval(() => { if (!las("tema", "") && T.namn !== dygnetsTema()) satTema(dygnetsTema()); }, 60000);
+  $("tema").onclick = () => { satTema(T.namn === "dag" ? "natt" : "dag"); spara("tema", T.namn === dygnetsTema() ? "" : T.namn); };
 
   // ---------- Ljud: en spårvagnsklocka, ding-ding, eller en tuta för bussar och tåg ----------
   let ljud = las("ljud", "pa") === "pa", ac = null;
@@ -525,17 +547,20 @@ a { color: var(--signal); }
   async function hamtaDag() {
     for (;;) {
       try {
-        const r = await fetch(`api/dag?${Q}`);
+        const r = await fetch(`api/dag?${Q}`, { cache: "no-cache" });   // frågar alltid om det finns en nyare
         const j = await r.json();
         if (r.ok) return j;
         lageEl.textContent = "Laddar tidtabellen";
-        visaMeddelande(j.fel ? `Tidtabellen: ${esc(j.fel)}` : "Servern bygger dagens tidtabell.");
-      } catch { visaMeddelande("Får inget svar från servern."); }
+        visaMeddelande(esc(j.fel || "Dagens tidtabell görs i ordning."));
+      } catch { visaMeddelande("Får ingen kontakt just nu. Försöker igen."); }
       await vanta(5000);
     }
   }
 
   let D, hopp, turer, linjer, vilande = [], stationer, stationTurer, linjeRuta, fakta = [], tysta = [];
+  // Hur många som är ute enligt tidtabellen, kvart för kvart, och när det är som flest.
+  let kvartar = new Int32Array(97), toppKvart = 0;
+  const uteEnligt = t => kvartar[Math.max(0, Math.min(96, Math.round(t / 900)))];
   function lasIn(d) {
     D = d; linjer = d.linjer; vilande = d.vilande || [];
     satOmrade();
@@ -550,6 +575,10 @@ a { color: var(--signal); }
       for (let i = 0; i < n; i++) { ank[i] = forra + dd[2*i]; avg[i] = ank[i] + dd[2*i+1]; forra = avg[i]; }
       return { index, linje, mot, h, stopp, ank, avg, start: avg[0], slut: ank[n - 1] };
     });
+    kvartar = new Int32Array(97);
+    for (const t of turer) for (let i = Math.max(0, Math.ceil(t.start / 900)); i <= Math.min(96, Math.floor(t.slut / 900)); i++) kvartar[i]++;
+    toppKvart = kvartar.indexOf(Math.max(...kvartar));
+    if (markerad && !linjer.some(l => l.namn === markerad)) markerad = null;
     stationer = d.stationer.map(([n, x, y]) => ({ namn: D.namn[n], x, y }));
     stationTurer = new Map();
     for (const tur of turer) tur.stopp.forEach((n, i) => {
@@ -663,7 +692,9 @@ a { color: var(--signal); }
     };
     return b;
   }
-  $("filter").onclick = () => { $("filter-ruta").hidden = !$("filter-ruta").hidden; $("meny").hidden = true; };
+  // Bara en av rutorna är öppen åt gången.
+  function vaxlaRuta(id) { for (const r of ["meny", "filter-ruta", "om"]) $(r).hidden = r !== id || !$(r).hidden; }
+  $("filter").onclick = () => vaxlaRuta("filter-ruta");
   $("filter-stang").onclick = () => { $("filter-ruta").hidden = true; };
   $("meny-stang").onclick = () => { $("meny").hidden = true; };
   $("filter-alla").onclick = () => { filt = { typer: new Set(), linjer: new Set() }; sparaFilter(); tillampaFilter(); };
@@ -688,7 +719,8 @@ a { color: var(--signal); }
   const lista = (ord, och) => ord.length < 2 ? ord.join("") : `${ord.slice(0, -1).join(", ")} ${och} ${ord[ord.length - 1]}`;
   function satOmrade() {
     const typer = TYPER.filter(t => linjer.some(l => (l.typ || "sparvagn") === t)), o = i => typer.map(t => ORD_TYP[t][i]);
-    ORDEN = { en: lista(o(0), "eller"), ental: lista(o(2), "eller"), flera: lista(o(1), "och"), inga: lista(o(1), "eller"), alla: lista(o(3), "och") };
+    ORDEN = typer.length ? { en: lista(o(0), "eller"), ental: lista(o(2), "eller"), flera: lista(o(1), "och"), inga: lista(o(1), "eller"), alla: lista(o(3), "och") }
+      : { en: "ett fordon", ental: "fordon", flera: "fordon", inga: "fordon", alla: "fordonen" };   // ingen kör här idag
     const omraden = D.omraden || [[OMRADE, "Göteborg"]], omrNamn = (omraden.find(o => o[0] === D.omrade) || omraden[0])[1];
     // "Göteborg, bussar och båtar" är Göteborg i rubriken.
     const namn = omrNamn.split(",")[0];
@@ -708,7 +740,7 @@ a { color: var(--signal); }
     if (omraden.length >= 2 && !nav.children.length) {
       const knapp = document.createElement("button");
       knapp.textContent = omrNamn; knapp.setAttribute("aria-label", `${omrNamn}. Byt stad`);
-      knapp.onclick = () => { $("meny").hidden = !$("meny").hidden; $("filter-ruta").hidden = true; };
+      knapp.onclick = () => vaxlaRuta("meny");
       nav.appendChild(knapp);
       for (const [nyckel, n] of omraden) {
         const b = document.createElement("button"), [forst, ...rest] = n.split(", ");
@@ -735,7 +767,7 @@ a { color: var(--signal); }
   // Kartan med layoutens version i adressen, så att en gammal kopia i cachen
   // aldrig visas under vagnar som räknats fram för en ny layout.
   lageEl.textContent = "Laddar kartan";
-  karta.insertAdjacentHTML("afterbegin", await (await fetch(`karta.svg?${Q}&v=${encodeURIComponent(D.layout || "")}`, { cache: "no-store" })).text());
+  karta.insertAdjacentHTML("afterbegin", await (await fetch(`karta.svg?${Q}&v=${encodeURIComponent(D.layout || "")}`)).text());
   const svg = karta.querySelector("svg");
   const ruta = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
   kartaFel = !(Math.abs(ruta[2] - W) <= 1 && Math.abs(ruta[3] - H) <= 1);
@@ -798,6 +830,9 @@ a { color: var(--signal); }
   $("spela").onclick = () => stall(nu(), klocka.foljer || klocka.fart ? 0 : spelfart);
   $("fart").onclick = () => stall(nu(), FARTER[(FARTER.indexOf(klocka.foljer ? 1 : spelfart) + 1) % FARTER.length]);
   tidReglage.oninput = () => stall(+tidReglage.value, klocka.foljer ? 1 : klocka.fart);
+  let drarTid = false;
+  tidReglage.addEventListener("pointerdown", () => { drarTid = true; });
+  for (const typ of ["pointerup", "pointercancel"]) window.addEventListener(typ, () => { drarTid = false; });
   function knappar() {
     const spelar = klocka.foljer || klocka.fart > 0;
     $("live").setAttribute("aria-pressed", String(klocka.foljer));
@@ -809,30 +844,47 @@ a { color: var(--signal); }
   }
 
   // Realtiden: hämtas var 5:e sekund medan sidan syns.
-  const live = { vagnar: new Map(), perTur: new Map(), hamtad: 0, fel: null, dag: null };
+  const live = { vagnar: new Map(), perTur: new Map(), hamtad: null, fel: null };
+  let liveTimer = null, liveHamtar = false, synligSedan = performance.now();
   async function hamtaLive() {
-    if (document.visibilityState === "visible") {
-      try {
-        const j = await (await fetch(`api/live?${Q}`)).json();
-        live.fel = j.fel;
-        if (j.layout && D.layout && j.layout !== D.layout) { location.reload(); return; }
-        if (j.tid) {
-          live.hamtad = performance.now() - (j.alder || 0) * 1000;
-          const sedda = new Set();
-          for (const v of j.vagnar) {
-            sedda.add(v.ref);
-            const g = live.vagnar.get(v.ref);
-            live.vagnar.set(v.ref, { ...v, fMal: v.f ?? 0, fVisad: g && g.tur === v.tur ? g.fVisad : (v.f ?? 0) });
-          }
-          for (const ref of live.vagnar.keys()) if (!sedda.has(ref)) live.vagnar.delete(ref);
-          live.perTur = new Map([...live.vagnar].filter(([, v]) => v.tur >= 0).map(([ref, v]) => [v.tur, ref]));
-          if (j.dag && j.dag !== D.dag && live.dag !== j.dag) { live.dag = j.dag; hamtaDag().then(lasIn); }
-        }
-      } catch { live.fel = "Får inget svar från servern."; }
-    }
-    setTimeout(hamtaLive, 5000);
+    if (liveHamtar) return;
+    clearTimeout(liveTimer); liveHamtar = true;
+    try { if (document.visibilityState === "visible") await hamtaPositioner(); }
+    catch { live.fel = "Får ingen kontakt just nu."; }
+    liveHamtar = false;
+    liveTimer = setTimeout(hamtaLive, 5000);
   }
-  const harLive = () => !live.fel && live.hamtad && performance.now() - live.hamtad < 30000;
+  async function hamtaPositioner() {
+    const r = await fetch(`api/live?${Q}`, { signal: AbortSignal.timeout?.(10000) });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), farska = j.tid && (j.alder || 0) < 30;
+    if (j.layout && D.layout && j.layout !== D.layout) { location.reload(); return; }
+    live.fel = j.fel;
+    // Vagnarna pekar ut turerna med deras nummer i dagens lista. Har servern en
+    // annan lista (en ny dag, eller en ny tidtabell) hämtas den först.
+    if (j.aktuell && D.id && j.aktuell !== D.id) await nyDag();
+    if (!farska || (j.dagid && D.id && j.dagid !== D.id)) return;
+    klocka.dygn = j.nu >= 86400 ? 86400 : 0;
+    live.hamtad = performance.now() - (j.alder || 0) * 1000;
+    const nya = new Map();
+    for (const v of j.vagnar) {
+      const g = live.vagnar.get(v.ref), samma = g && g.tur === v.tur;
+      nya.set(v.ref, { ...v, fMal: v.f ?? 0, fVisad: samma ? g.fVisad : (v.f ?? 0), takt: samma ? g.takt : 0 });
+    }
+    live.vagnar = nya;
+    live.perTur = new Map([...nya].filter(([, v]) => v.tur >= 0).map(([ref, v]) => [v.tur, ref]));
+  }
+  async function nyDag() {
+    const d = await hamtaDag();
+    if (d.id === D.id) return;
+    // De gamla turernas nummer gäller inte längre.
+    live.vagnar = new Map(); live.perTur = new Map(); live.hamtad = null; klocka.dygn = 0;
+    if (valt && valt.typ === "vagn" && typeof valt.id !== "string") stang();
+    lasIn(d);
+  }
+  // Ett enstaka missat svar gör inget: positionerna räcker en halv minut.
+  // hamtad räknas från att sidan öppnades och kan vara negativ i början.
+  const harLive = () => live.hamtad !== null && performance.now() - live.hamtad < 30000;
   const visarLive = () => klocka.foljer && harLive();
 
   function uppdateraLage(antal) {
@@ -843,10 +895,14 @@ a { color: var(--signal); }
     } else {
       if (harLive()) { text = `Live, ${Math.round((performance.now() - live.hamtad) / 1000)} s sedan`; klass = "live"; }
       else text = "Tidtabell";
-      const morgon = antal < 12 ? { text: "Se morgonrusningen", gor: () => stall(7 * 3600 + 30 * 60, 10) } : null;
-      if (!harLive() && live.fel) visaMeddelande(`Ingen realtid: ${esc(live.fel)} Visar tidtabellen.`, morgon);
-      else if (!harLive() && live.hamtad) visaMeddelande("Realtiden har tystnat. Visar tidtabellen.", morgon);
-      else if (morgon) visaMeddelande(`Nästan alla ${ORDEN.flera} sover nu.`, morgon);
+      // Räknat utan filtret, och mot hur många som är ute här när det är som flest.
+      const topp = kvartar[toppKvart], ute = harLive() ? live.vagnar.size : uteEnligt(nu());
+      const rusning = topp && ute <= topp * 0.1 ? { text: "Se rusningen", gor: () => stall(toppKvart * 900, 10) } : null;
+      const nyssTillbaka = performance.now() - synligSedan < 6000;
+      if (!turer.length) visaMeddelande(`Inga ${ORDEN.inga} kör här idag.`);
+      else if (!harLive() && (live.fel || live.hamtad !== null) && !nyssTillbaka) visaMeddelande(`${esc(live.fel || "Västtrafik svarar inte just nu.")} Kartan visar tidtabellen så länge.`, rusning);
+      else if (!antal && ute && (filt.typer.size || filt.linjer.size)) visaMeddelande("Alla är gömda just nu.", { text: "Visa alla", gor: () => $("filter-alla").click() });
+      else if (rusning) visaMeddelande(`Nästan alla ${ORDEN.flera} sover nu.`, rusning);
       else visaMeddelande("");
     }
     if (kartaFel) visaMeddelande("Kartan och vagnarna hör inte ihop.", { text: "Ladda om", gor: () => location.reload() });
@@ -905,6 +961,7 @@ a { color: var(--signal); }
   // ---------- Visste du? Fakta ur dagens tidtabell ----------
   function byggFakta() {
     const n = turer.length;
+    if (!n) { fakta = [() => `Inga ${ORDEN.inga} kör här idag.`]; return; }
     const avg = new Map();
     for (const [namn, lista] of stationTurer) avg.set(namn, lista.length);
     const [flest, flestN] = [...avg].sort((a, b) => b[1] - a[1])[0] || ["", 0];
@@ -1022,7 +1079,10 @@ a { color: var(--signal); }
     const knut = [...svg.querySelectorAll("circle.knut")].sort((a, b) => b.getAttribute("r") - a.getAttribute("r"))[0];
     const bp = stationer.find(s => s.namn === "Brunnsparken")
       || (knut ? { x: +knut.getAttribute("cx"), y: +knut.getAttribute("cy") } : { x: W / 2, y: H / 2 });
-    const k = Math.max(minK, Math.min(bredd, hojd) / (W * 0.5));
+    // På en telefon börjar kartan så nära att namnen går att läsa, som i appen.
+    const storlekar = [...svg.querySelectorAll(".station-label")].map(t => +t.getAttribute("font-size")).sort((a, b) => a - b);
+    const lasbar = Math.min(bredd, hojd) < 500 && storlekar.length ? 9.5 / storlekar[storlekar.length >> 1] : 0;
+    const k = Math.max(minK, lasbar, Math.min(bredd, hojd) / (W * 0.5));
     return { k, x: bp.x - bredd / 2 / k, y: bp.y - hojd / 2 / k };
   }
   function tillampa() {
@@ -1041,8 +1101,9 @@ a { color: var(--signal); }
   // länge laddas den om, så att tidtabell och karta är dagens.
   let doldSedan = 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") doldSedan = Date.now();
-    else if (doldSedan && Date.now() - doldSedan > 30 * 60 * 1000) location.reload();
+    if (document.visibilityState === "hidden") { doldSedan = Date.now(); villVaka = false; vaken = null; return; }
+    if (doldSedan && Date.now() - doldSedan > 30 * 60 * 1000) { location.reload(); return; }
+    synligSedan = performance.now(); hamtaLive();
   });
   $("hemskarm-tips").hidden = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
@@ -1116,7 +1177,7 @@ a { color: var(--signal); }
   // ---------- Tryck: vagn, hållplats eller tomt ----------
   // valt är {typ: "vagn", id} eller {typ: "hpl", namn}. En vagns id är en referens
   // (live) eller en tur (tidtabell). folj är id för vagnen man åker med.
-  let valt = null, folj = null, synliga = [], valtLage = null;
+  let valt = null, folj = null, synliga = [];
   function tryck(e) {
     const r = karta.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
     let bast = null, bd = 24;
@@ -1132,14 +1193,18 @@ a { color: var(--signal); }
     stang();
   }
   function valj(v) {
-    valt = v; valtLage = visarLive();
+    valt = v;
     if (v.typ !== "vagn" || folj !== v.id) folj = null;
     kort.hidden = false; visaKort(nu());
   }
   function stang() { valt = null; folj = null; kort.hidden = true; }
   $("stang").onclick = stang;
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { stang(); $("om").hidden = true; $("meny").hidden = true; $("filter-ruta").hidden = true; } });
-  $("info").onclick = () => { $("om").hidden = !$("om").hidden; };
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { stang(); vaxlaRuta(null); window.Resa?.stang(); }
+    // Rader som går att trycka på fungerar från tangentbordet som en knapp.
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('[role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
+  $("info").onclick = () => vaxlaRuta("om");
   $("hem").onclick = () => { folj = null; flygning = { fran: { ...vy }, mal: startvy(), t0: performance.now() }; };
   if (document.fullscreenEnabled) {
     $("helskarm").hidden = false;
@@ -1147,11 +1212,23 @@ a { color: var(--signal); }
   }
   $("om-stang").onclick = () => { $("om").hidden = true; };
 
+  // Går realtiden på eller av, eller spolar man, är det fortfarande samma vagn
+  // man har valt eller åker med: byt mellan dess referens och dess tur.
+  function sammaVagn() {
+    if (!valt || valt.typ !== "vagn") return;
+    const id = valt.id;
+    let nytt = id;
+    if (visarLive()) { if (typeof id !== "string") nytt = live.perTur.get(id.index) ?? id; }
+    else if (typeof id === "string") nytt = turer[live.vagnar.get(id)?.tur] ?? id;
+    if (nytt === id) return;
+    if (folj === id) folj = nytt;
+    valt = { typ: "vagn", id: nytt };
+  }
   // Vagnens tur och försening, oavsett läge.
   function vagnInfo(id) {
     if (typeof id === "string") {
       const lv = live.vagnar.get(id);
-      if (!lv) return null;
+      if (!lv || !visarLive()) return null;
       return { lv, tur: lv.tur >= 0 ? turer[lv.tur] : null, f: lv.fMal, linje: linjeFor(lv.l), mot: lv.m };
     }
     return { tur: id, f: 0, linje: linjer[id.linje], mot: null };
@@ -1164,7 +1241,7 @@ a { color: var(--signal); }
   const sattHtml = (id, html) => { const el = $(id); if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; return true; } return false; };
   function visaKort(t) {
     if (!valt) return;
-    if (valtLage !== visarLive()) { stang(); return; }  // bytt mellan live och tidtabell
+    sammaVagn();
     if (valt.typ === "hpl") return visaTavla(t);
     const vi = vagnInfo(valt.id);
     if (!vi) { stang(); return; }
@@ -1188,6 +1265,9 @@ a { color: var(--signal); }
       }
     }
     sattHtml("k-innehall", html);
+    // Vagnens läge på raden sätts för sig, så att den glider i stället för att ritas om.
+    const pilen = $("k-innehall").querySelector(".linjeband .vagn");
+    if (pilen) pilen.style.top = bandLage + "px";
     const knapp = tur ? `<button id="akmed" class="${fol ? "" : "primar"}">${fol ? "Sluta åka med" : "Åk med"}</button>` : "";
     if (sattHtml("k-knappar", knapp) && tur) $("akmed").onclick = () => {
       folj = folj === valt.id ? null : valt.id;
@@ -1197,6 +1277,7 @@ a { color: var(--signal); }
   }
 
   // Hållplatsraden som i vagnen: en passerad, nästa och några till.
+  let bandLage = 0;
   function linjeband(tur, lg, f, t, linje) {
     const nasta = lg.mot ?? lg.star, fran = Math.max(0, nasta - 1), till = Math.min(tur.stopp.length, fran + 6);
     let rader = "";
@@ -1206,37 +1287,43 @@ a { color: var(--signal); }
       rader += `<li class="${klass}"><span class="nod"><i></i></span><span>${esc(D.namn[tur.stopp[i]])}</span><span class="tidsiffra">${tidS}</span></li>`;
     }
     // Vagnen mellan föregående och nästa hållplats (raderna är 30 px höga).
-    const ovan = lg.star !== undefined ? (nasta - fran) * 30 + 4 : (nasta - 1 - fran) * 30 + 4 + mjuk(lg.f) * 30;
-    return `<ol class="linjeband" style="--linjefarg:${linje.farg};position:relative"><span class="vagn" style="top:${ovan}px"></span>${rader}</ol>`
+    bandLage = lg.star !== undefined ? (nasta - fran) * 30 + 4 : (nasta - 1 - fran) * 30 + 4 + mjuk(lg.f) * 30;
+    return `<ol class="linjeband" style="--linjefarg:${linje.farg};position:relative"><span class="vagn"></span>${rader}</ol>`
       + `<dl class="rader">${visarLive() && typeof valt.id === "string" ? `<dt>Läge</dt><dd>${forsening(f)}</dd>` : ""}<dt>Slutstation</dt><dd>${esc(D.namn[tur.stopp[tur.stopp.length - 1]])} <span class="tidsiffra">${tid(tur.slut + f)}</span></dd></dl>`;
   }
 
   // Avgångstavla för en hållplats.
   function visaTavla(t) {
-    const namn = valt.namn, lista = [];
+    const namn = valt.namn, alla = [];
     for (const [tur, i] of stationTurer.get(namn) || []) {
       if (!syns(linjer[tur.linje].namn)) continue;
       let f = 0, id = tur, liveRef = null;
       if (visarLive()) {
         liveRef = live.perTur.get(tur.index);
-        if (!liveRef) { if (tur.avg[i] < t - 120 || tur.start > t + 1800 || tur.start < t) continue; }   // ej ute i realtid: bara turer som inte startat
+        // Inte ute i realtid: turer som inte har startat än, och turer som ännu är
+        // utanför kartan, där inga positioner hämtas.
+        if (!liveRef) { if (tur.avg[i] < t - 120 || (tur.start < t && lage(tur, t))) continue; }
         else { f = live.vagnar.get(liveRef).fMal; id = liveRef; }
       }
       const avg = tur.avg[i] + f;
-      if (avg < t - 20 || avg > t + 3600) continue;
-      lista.push({ tur, avg, f, id, live: !!liveRef });
+      if (avg < t - 20) continue;
+      alla.push({ tur, avg, f, id });
     }
-    lista.sort((a, b) => a.avg - b.avg);
+    alla.sort((a, b) => a.avg - b.avg);
+    // Den närmaste timmen, eller de nästa som går när det är glest.
+    const snart = alla.filter(a => a.avg <= t + 3600), lista = (snart.length ? snart : alla).slice(0, snart.length ? 8 : 3);
     sattHtml("k-huvud", `<div class="titel">${esc(namn)}<small>${visarLive() ? "Avgångar, live" : "Avgångar enligt tidtabellen"}</small></div>`);
     if (sattHtml("k-knappar", `<button id="res-harifran" data-namn="${esc(namn)}">Res härifrån</button><button id="res-hit">Res hit</button>`)) {
       const g = (D.geo || []).find(x => D.namn[x[0]] === namn) || [];
       $("res-harifran").onclick = () => window.Resa?.hallplats(namn, false, g[1], g[2]);
       $("res-hit").onclick = () => window.Resa?.hallplats(namn, true, g[1], g[2]);
     }
-    const nytt = sattHtml("k-innehall", lista.length ? `<ul class="tavla">${lista.slice(0, 8).map((a, n) =>
-      `<li data-n="${n}">${bricka(linjer[a.tur.linje], true)}<span class="mot">${esc(D.namn[a.tur.mot])}</span>`
+    const vald = document.activeElement?.closest?.("#k-innehall [data-n]")?.dataset.n;
+    const nytt = sattHtml("k-innehall", lista.length ? `${snart.length ? "" : `<p class="tom">Inga avgångar den närmaste timmen. Sedan går:</p>`}<ul class="tavla">${lista.map((a, n) =>
+      `<li data-n="${n}" role="button" tabindex="0">${bricka(linjer[a.tur.linje], true)}<span class="mot">${esc(D.namn[a.tur.mot])}</span>`
       + `<span class="om${a.avg - t < 60 ? " nu" : ""}">${a.avg - t > 1200 ? tid(a.avg) : omMin(a.avg, t)}${a.f > 120 ? ` <span class="sen">+${Math.round(a.f / 60)}</span>` : ""}</span></li>`).join("")}</ul>`
-      : `<p class="tom">${tysta.includes(namn) ? `Inga ${ORDEN.inga} stannar här idag. Därför är hållplatsen grå på kartan.` : "Inga avgångar den närmaste timmen."}</p>`);
+      : `<p class="tom">${tysta.includes(namn) ? `Inga ${ORDEN.inga} stannar här idag. Därför är hållplatsen grå på kartan.` : filt.typer.size || filt.linjer.size ? "Inga fler avgångar idag för det du har valt i tratten." : "Inga fler avgångar idag."}</p>`);
+    if (nytt && vald) $("k-innehall").querySelector(`[data-n="${vald}"]`)?.focus();
     if (nytt) $("k-innehall").querySelectorAll(".tavla li").forEach(li => li.onclick = () => {
       const a = lista[+li.dataset.n];
       valj({ typ: "vagn", id: a.id }); ding(1);
@@ -1248,10 +1335,24 @@ a { color: var(--signal); }
   // ---------- Ritslingan ----------
   const klockEl = $("klocka"), antalEl = $("antal");
   let senastKort = 0, senastRuta = performance.now(), foljStod = null;
+  // Skärmen släcks inte medan man åker med en vagn.
+  let vaken = null, villVaka = false;
+  async function hallVaken() {
+    const vill = !!folj && document.visibilityState === "visible";
+    if (vill === villVaka) return;
+    villVaka = vill;
+    if (!vill) { vaken?.release().catch(() => {}); vaken = null; return; }
+    try { const v = await navigator.wakeLock?.request("screen"); if (villVaka) vaken = v; else v?.release(); } catch {}
+  }
   function rita() {
+    requestAnimationFrame(rita);
+    // I vanlig fart räcker trettio bilder i sekunden. Det sparar batteri.
+    const lugnt = klocka.foljer || klocka.fart <= 1;
+    if (lugnt && !flygning && !pekare.size && !konfetti.length && performance.now() - senastRuta < 28) return;
     const t = nu(), nuMs = performance.now(), dt = Math.min(1, (nuMs - senastRuta) / 1000);
     senastRuta = nuMs;
     flyg(nuMs);
+    sammaVagn(); hallVaken();
     const lista = [];
     if (visarLive()) {
       for (const [ref, v] of live.vagnar) {
@@ -1338,16 +1439,16 @@ a { color: var(--signal); }
     if (konfetti.length) ritaKonfetti(dt);
     klockEl.textContent = tidSek(t);
     antalEl.textContent = lista.length;
-    if (document.activeElement !== tidReglage) tidReglage.value = Math.floor(t);
+    if (!drarTid) tidReglage.value = Math.floor(t);
     if (nuMs - senastKort > 250) {
       senastAntalPerLinje = new Map();
       for (const v of lista) { const n = linjer[v.linje] ? linjer[v.linje].namn : "?"; senastAntalPerLinje.set(n, (senastAntalPerLinje.get(n) || 0) + 1); }
       visaLinjeInfo();
       uppdateraLage(lista.length);
       if (valt) visaKort(t);
+      tidReglage.setAttribute("aria-valuetext", tid(t));
       senastKort = nuMs;
     }
-    requestAnimationFrame(rita);
   }
 
   // Fordonen ritas i moduler som var för sig följer spåret bakom fronten: en ledad
