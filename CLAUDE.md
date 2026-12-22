@@ -24,6 +24,9 @@ en Claude-session som kör i den här mappen på servern.
   för resmål och överlämning av tåg/fordon mellan områdeskartor via `/api/hitta`.
   Serverns adress står i `ios/Konfig/Lokal.xcconfig`, som inte checkas in.
   App Store-texter (sv/en) och integritetspolicy finns i `ios/AppStore/`.
+- Trafikstörningar: `server/storning.py` (Västtrafiks Störning v1), delas upp
+  på områdena efter numren på linjer och hållplatser. Kräver att applikationen
+  i Västtrafiks utvecklarportal har Störning v1; annars visas inga.
 - Reseplanering på sidan och i appen: `server/resa.py` går vidare till
   Västtrafiks Planera Resa v4 (`/api/platser`, `/api/resa`), `web/resa.js`
   och `ios/Trafiken/Resa.swift`. Kräver bara `git pull` och omstart på servern.

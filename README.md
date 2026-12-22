@@ -21,7 +21,7 @@ Körs i Docker på en hemmaserver och nås på http://localhost:8125.
   följer spåret när man zoomar in eller väljer en linje, Åk med (kameran
   följer vagnen och visar hållplatsraden som i vagnen), avgångstavla per
   hållplats, uppdrag (hitta en viss vagn), Visste du?-fakta ur dagens
-  tidtabell och en spårvagnsklocka. Kvar: störningar, helskärm för TV:n.
+  tidtabell, en spårvagnsklocka och trafikstörningar. Kvar: helskärm för TV:n.
   Vagnmodellen finns inte i Västtrafiks öppna data, så formen är generisk.
 - **Fas 6, iOS-app (påbörjad):** en riktig app i Swift i `ios/`, som ritar
   kartan och vagnarna själv och hämtar från samma server. Se `ios/README.md`.
@@ -41,7 +41,7 @@ fristående förhandsvisning av sidan med tidtabellen inbakad.
 ```
 git clone https://github.com/t0mteee/sparvagnar.git
 cd sparvagnar
-cp .env.example .env       # fyll i de tre nycklarna
+cp .env.example .env       # fyll i de tre nycklarna (Västtrafik: Planera Resa v4 och Störning v1)
 ./scripts/check.sh         # port, nycklar och tidtabell
 docker compose up -d
 ```
@@ -94,8 +94,8 @@ Servern (`server/`) är Python med bara standardbiblioteket:
   linje och skylt, och den tur där positionen ligger längs spåret närmast i
   tid. Skillnaden blir vagnens försening.
 - `server.py` serverar sidan (`web/index.html`), områdets karta och
-  API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta` och
-  `/api/status`. Sidan, kartan och `/api/dag` skickar `ETag`, så att de bara
+  API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta`,
+  `/api/storningar` och `/api/status`. Sidan, kartan och `/api/dag` skickar `ETag`, så att de bara
   hämtas om när de har ändrats, och realtiden hämtas parallellt per aktivt
   område. Realtiden pekar ut turerna med deras nummer i dagens lista. Därför
   har listan ett `id`, och `/api/live` säger vilken lista positionerna hör
@@ -108,6 +108,7 @@ Servern (`server/`) är Python med bara standardbiblioteket:
 - `vektor.py` gör om kartan till vektordata för iOS-appen, på `/api/karta`.
 - `resa.py` planerar resor med Västtrafiks Planera Resa v4 (med cache och
   taktbegränsning per IP), se nedan.
+- `storning.py` hämtar trafikstörningarna, se nedan.
 
 ### Planera en resa
 
@@ -131,6 +132,26 @@ skickar tillbaka ett förenklat svar. Nycklarna lämnar aldrig servern:
 Svaren cachas en kort stund (sökningar en timme, resor 30 sekunder), så att
 samma sökning bara blir ett anrop hos Västtrafik. Sidans del ligger i
 `web/resa.js`.
+
+### Trafikstörningar
+
+Applikationen i Västtrafiks utvecklarportal måste ha API:et **Störning v1**
+(gratis, samma nyckel). Utan det svarar Västtrafik 403: då visas inga
+störningar, resten fungerar som vanligt, och `/api/status` säger vad som
+saknas.
+
+Ett anrop ger alla störningar i hela Västra Götaland. Det görs var femte minut
+medan någon har en karta öppen. Servern delar upp dem på områdena efter
+Västtrafiks nummer på linjer och hållplatser, som är desamma i tidtabellen, så
+att linje 1 i en stad inte blandas ihop med linje 1 i en annan. Bara det som
+gäller just nu visas, och inte det Västtrafik märker som `slight`.
+`/api/live` har en summa (`storningar`) som ändras när listan gör det, och
+först då hämtas `/api/storningar?omrade=`.
+
+På sidan finns en knapp med antalet, en lista, en gul triangel vid
+hållplatserna, en prick på linjer med stora störningar, och rader på
+hållplatsens tavla och vagnens kort. En störning som gäller fler än åtta
+hållplatser räknas som hela linjens och får inga trianglar.
 
 Sidan visar varje vagn som sin tur, förskjuten med förseningen. Ändras
 förseningen glider vagnen ikapp eller stannar en stund, men backar aldrig.

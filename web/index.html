@@ -134,6 +134,25 @@ a { color: var(--signal); }
 .meddelande b { font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--text); }
 .meddelande button { min-height: 32px; padding: 3px 10px; font-size: 15px; }
 
+/* Trafikstörningar: knappen med antalet, listan och raderna på tavlan och vagnens kort. */
+.storknapp { justify-self: start; display: flex; gap: 6px; align-items: center; min-height: 32px; margin-top: 6px; padding: 3px 11px; font-size: 15px; }
+.storknapp.stor { background: var(--signal); border-color: var(--signal); color: #1a1205; }
+.varn { flex: 0 0 auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.storningar { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.storningar li { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--rule); border-left: 4px solid var(--muted); border-radius: 8px; background: var(--knapp); }
+.storningar li.stor { border-left-color: var(--signal); }
+.storningar li:focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+.storningar .s-linjer { display: flex; flex-wrap: wrap; gap: 4px; }
+.storningar b { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.storningar p { margin: 0; font-size: 16px; line-height: 1.35; white-space: pre-line; }
+.storningar small { font-size: 14px; color: var(--muted); }
+.storningar button { justify-self: start; min-height: 34px; padding: 3px 12px; font-size: 15px; }
+.varningar { display: grid; gap: 5px; margin: 0 0 8px; }
+.varningar button { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 36px; padding: 5px 10px; text-align: left; font-size: 16px; line-height: 1.2; }
+.varningar .varn { color: var(--signal); }
+.chip.stord { position: relative; }
+.chip.stord::after { content: ""; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #ffb547; border: 1.5px solid #14212c; }
+
 .ikoner {
   position: absolute; z-index: 2; display: grid; gap: 8px;
   top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(10px, env(safe-area-inset-right, 0px));
@@ -322,6 +341,7 @@ a { color: var(--signal); }
     <nav class="omraden" id="omraden" aria-label="Område" hidden></nav>
     <div class="klocka" id="klocka">--:--:--</div>
     <div class="status"><span><b id="antal">0</b> <span id="antal-text">spårvagnar ute</span></span><span class="lage" id="lage">Startar</span></div>
+    <button class="storknapp" id="storningar" hidden></button>
     <div class="meddelande" id="meddelande" hidden></div>
   </header>
 
@@ -388,6 +408,12 @@ a { color: var(--signal); }
     <div class="knapprad"><button id="filter-alla">Visa alla</button><button id="filter-inga">Göm alla</button></div>
   </section>
 
+  <section class="panel filter-ruta" id="stor-ruta" hidden role="dialog" aria-labelledby="stor-rubrik">
+    <button class="stang" id="stor-stang" aria-label="Stäng">✕</button>
+    <h2 id="stor-rubrik">Störningar just nu</h2>
+    <ul class="storningar" id="stor-lista"></ul>
+  </section>
+
   <section class="panel om-ruta" id="om" hidden role="dialog" aria-labelledby="om-rubrik">
     <button class="stang" id="om-stang" aria-label="Stäng">✕</button>
     <h2 id="om-rubrik">Vagnkollen</h2>
@@ -408,6 +434,7 @@ a { color: var(--signal); }
     <ul>
       <li>En vit prick på en linje är en hållplats där linjen stannar.</li>
       <li>En gul bricka eller ring vid en vagn betyder att den är mer än tre minuter sen. Siffran är minuterna.</li>
+      <li>En gul triangel är en hållplats där något är annorlunda. Tryck på hållplatsen för att läsa vad.</li>
       <li>En ihålig ring är en vagn som Västtrafik ser, men som inte gick att koppla till en tur i tidtabellen.</li>
     </ul>
     <p id="hemskarm-tips"><b>Som en app:</b> i Safari, tryck på Dela och sedan Lägg till på hemskärmen. Då öppnas kartan i helskärm, utan Safaris knappar.</p>
@@ -651,6 +678,7 @@ a { color: var(--signal); }
     if (svgEl) svgEl.querySelectorAll("[data-n]").forEach(el => el.classList.toggle("gomd", hplGomd(el.dataset.n)));
     [...linjeRad.children].forEach(b => { b.hidden = !syns(b.textContent); });
     if (markerad && !syns(markerad)) { markerad = null; markera(); }
+    visaStorningar();
     $("filter").setAttribute("aria-pressed", String(!!nagot));
     byggFilter();
   }
@@ -692,8 +720,91 @@ a { color: var(--signal); }
     };
     return b;
   }
+  // ---------- Trafikstörningar ----------
+  // Listan kommer från /api/storningar när /api/live säger att den är ny. Den gäller
+  // just nu, så den syns bara när klockan gör det. Linjer man har gömt räknas inte.
+  let storningar = [], storningId = "", storMarken = [];
+  const VARN = '<svg class="varn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.2v.1"/></svg>';
+  const aktuella = () => klocka.foljer ? storningar.filter(s => s.linjer.length ? s.linjer.some(syns) : s.hpl.some(n => !hplGomd(n))) : [];
+  async function hamtaStorningar(id) {
+    if (!id) { storningar = []; storningId = ""; visaStorningar(); return; }
+    try {
+      const r = await fetch(`api/storningar?${Q}`, { signal: AbortSignal.timeout?.(10000) });
+      if (!r.ok) return;
+      const j = await r.json();
+      storningar = j.lista; storningId = j.id; visaStorningar();
+    } catch {}      // nästa svar från /api/live försöker igen
+  }
+  // Gäller den hållplatsen? En störning utan hållplatser gäller hela linjen.
+  const storHpl = namn => aktuella().filter(s => s.hpl.includes(namn) || (!s.hpl.length && s.linjer.some(l => hplLinjer.get(namn)?.has(l))));
+  // Gäller den vagnen, från hållplats nummer fran och framåt?
+  const storTur = (linje, tur, fran) => aktuella().filter(s => s.linjer.includes(linje)
+    && (!s.hpl.length || !tur || tur.stopp.some((n, i) => i >= fran && s.hpl.includes(D.namn[n]))));
+  const datumFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "long" });
+  const klockFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" });
+  function narSlut(till) {
+    if (!till) return "Tills vidare";
+    const d = new Date(till * 1000), dag = datumFmt.format(d);
+    return dag === datumFmt.format(new Date()) ? `Till klockan ${klockFmt.format(d)}` : `Till ${dag}`;
+  }
+  function visaStorningar() {
+    const lista_ = aktuella(), stora = lista_.filter(s => s.allvar === "stor"), knapp = $("storningar");
+    knapp.hidden = !lista_.length;
+    knapp.classList.toggle("stor", !!stora.length);
+    const text = lista_.length === 1 ? "1 störning" : `${lista_.length} störningar`;
+    if (knapp.dataset.text !== text) { knapp.innerHTML = `${VARN}<span>${text}</span>`; knapp.dataset.text = text; knapp.setAttribute("aria-label", `${text} just nu. Läs mer`); }
+    const stordaLinjer = new Set(stora.flatMap(s => s.linjer));
+    linjeRad.querySelectorAll(".chip:not(.vilande)").forEach(b => {
+      const pa = stordaLinjer.has(b.textContent);
+      b.classList.toggle("stord", pa);
+      b.setAttribute("aria-label", `Linje ${b.textContent}${pa ? ", störning" : ""}`);
+    });
+    // Trianglarna på kartan: hållplatserna för störningar som bara gäller några få.
+    const vid = new Map();
+    for (const s of lista_) for (const n of s.karta) vid.set(n, vid.get(n) || s.allvar === "stor");
+    storMarken = stationer.filter(s => vid.has(s.namn) && !hplGomd(s.namn)).map(s => ({ x: s.x, y: s.y, namn: s.namn, stor: vid.get(s.namn) }));
+    if (!lista_.length) $("stor-ruta").hidden = true;
+    const html = lista_.map(s => `<li class="${s.allvar}" tabindex="-1" data-id="${esc(s.id)}">`
+      + (s.linjer.length ? `<div class="s-linjer">${s.linjer.map(l => bricka(linjeFor(l), true)).join("")}</div>` : "")
+      + `<b>${esc(s.rubrik)}</b>${s.text ? `<p>${esc(s.text)}</p>` : ""}<small>${narSlut(s.till)}</small>`
+      + (rutaFor(s) ? "<button>Visa på kartan</button>" : "") + "</li>").join("");
+    const ul = $("stor-lista");
+    if (ul.dataset.html !== html) { ul.innerHTML = html; ul.dataset.html = html; }
+  }
+  // Den del av kartan störningen gäller: dess hållplatser, annars hela linjen.
+  function rutaFor(s) {
+    const p = stationer.filter(x => s.karta.includes(x.namn)).map(x => [x.x - 40, x.y - 40, x.x + 40, x.y + 40]);
+    const r = p.length ? p : s.linjer.map(l => linjeRuta.get(l)).filter(Boolean);
+    return r.length ? [0, 1, 2, 3].map(i => Math[i < 2 ? "min" : "max"](...r.map(x => x[i]))) : null;
+  }
+  function oppnaStorning(id) {
+    if ($("stor-ruta").hidden) vaxlaRuta("stor-ruta");
+    const li = [...$("stor-lista").children].find(x => x.dataset.id === id);
+    if (li) { li.scrollIntoView({ block: "nearest" }); li.focus({ preventScroll: true }); }
+  }
+  // Raderna på hållplatsens tavla och vagnens kort: högst två, resten finns i listan.
+  function varningar(lista_) {
+    if (!lista_.length) return "";
+    const rad = (id, text) => `<button data-storning="${esc(id)}">${VARN}<span>${text}</span></button>`;
+    const visas = lista_.length > 2 ? lista_.slice(0, 1) : lista_;
+    return `<div class="varningar">${visas.map(s => rad(s.id, esc(s.rubrik))).join("")}`
+      + `${lista_.length > 2 ? rad(lista_[1].id, `${lista_.length - 1} störningar till`) : ""}</div>`;
+  }
+  $("storningar").onclick = () => vaxlaRuta("stor-ruta");
+  $("stor-stang").onclick = () => { $("stor-ruta").hidden = true; };
+  $("stor-lista").onclick = e => {
+    if (e.target.tagName !== "BUTTON") return;
+    const s = storningar.find(x => x.id === e.target.closest("li").dataset.id), r = s && rutaFor(s);
+    if (!r) return;
+    $("stor-ruta").hidden = true;
+    folj = null;
+    if (!s.karta.length && s.linjer.length === 1 && markerad !== s.linjer[0]) { markerad = s.linjer[0]; markera(); }
+    flygTill(r);
+  };
+  $("k-innehall").addEventListener("click", e => { const b = e.target.closest("[data-storning]"); if (b) oppnaStorning(b.dataset.storning); });
+
   // Bara en av rutorna är öppen åt gången.
-  function vaxlaRuta(id) { for (const r of ["meny", "filter-ruta", "om"]) $(r).hidden = r !== id || !$(r).hidden; }
+  function vaxlaRuta(id) { for (const r of ["meny", "filter-ruta", "stor-ruta", "om"]) $(r).hidden = r !== id || !$(r).hidden; }
   $("filter").onclick = () => vaxlaRuta("filter-ruta");
   $("filter-stang").onclick = () => { $("filter-ruta").hidden = true; };
   $("meny-stang").onclick = () => { $("meny").hidden = true; };
@@ -841,6 +952,7 @@ a { color: var(--signal); }
     $("fart").textContent = `${klocka.foljer ? 1 : spelfart}×`;
     $("fart").setAttribute("aria-pressed", String(!klocka.foljer && klocka.fart > 1));
     document.querySelector(".topp").classList.toggle("spelar", !klocka.foljer);
+    visaStorningar();
   }
 
   // Realtiden: hämtas var 5:e sekund medan sidan syns.
@@ -860,6 +972,7 @@ a { color: var(--signal); }
     const j = await r.json(), farska = j.tid && (j.alder || 0) < 30;
     if (j.layout && D.layout && j.layout !== D.layout) { location.reload(); return; }
     live.fel = j.fel;
+    if ((j.storningar ?? "") !== storningId) hamtaStorningar(j.storningar);
     // Vagnarna pekar ut turerna med deras nummer i dagens lista. Har servern en
     // annan lista (en ny dag, eller en ny tidtabell) hämtas den först.
     if (j.aktuell && D.id && j.aktuell !== D.id) await nyDag();
@@ -940,9 +1053,10 @@ a { color: var(--signal); }
   function visaLinjeInfo() {
     if (!markerad || uppdrag) return;
     const f = linjeFakta(markerad), ute = senastAntalPerLinje.get(markerad) || 0;
+    const stopp = aktuella().find(s => s.allvar === "stor" && s.linjer.includes(markerad));
     const el = $("fakta");
     el.className = "fakta";
-    const html = `<span class="etikett">Linje</span>${bricka(linjeFor(markerad), true)} `
+    const html = stopp ? `<span class="etikett">Störning</span>${bricka(linjeFor(markerad), true)} ${esc(stopp.rubrik)}` : `<span class="etikett">Linje</span>${bricka(linjeFor(markerad), true)} `
       + (f.b ? `går mellan <b>${esc(f.b)}</b> och <b>${esc(f.a)}</b>` : `går till <b>${esc(f.a)}</b>`)
       + ` och stannar vid ${f.hpl} hållplatser. ${ute === 1 ? stor(ordLinje(markerad)[0]) : `<b>${ute}</b> ${ordLinje(markerad)[1]}`} är ute just nu.`;
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
@@ -1057,7 +1171,10 @@ a { color: var(--signal); }
   }
 
   nastaFakta(); setInterval(nastaFakta, 14000);
-  $("fakta").onclick = () => { if (uppdrag && !uppdrag.klart) nyttUppdrag(); else nastaFakta(); };
+  $("fakta").onclick = () => {
+    const stopp = !uppdrag && markerad && aktuella().find(s => s.allvar === "stor" && s.linjer.includes(markerad));
+    if (stopp) oppnaStorning(stopp.id); else if (uppdrag && !uppdrag.klart) nyttUppdrag(); else nastaFakta();
+  };
 
   // ---------- Vy: panorera och zooma ----------
   const vy = { x: 0, y: 0, k: 1 };
@@ -1182,6 +1299,9 @@ a { color: var(--signal); }
     const r = karta.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
     let bast = null, bd = 24;
     for (const v of synliga) { const d = Math.hypot((v.hx ?? v.sx) - sx, (v.hy ?? v.sy) - sy); if (d < bd) { bd = d; bast = v.id; } }
+    // Triangeln vid en störning hör till hållplatsen, även när en vagn står där.
+    const marke = klocka.foljer && storMarken.find(m => Math.hypot(m.sx - sx, m.sy - sy) < Math.min(16, bd));
+    if (marke) { valj({ typ: "hpl", namn: marke.namn }); return; }
     if (bast) {
       valj({ typ: "vagn", id: bast });
       if (uppdrag && !uppdrag.klart) provaUppdrag(bast, sx, sy); else ding(1);
@@ -1264,6 +1384,8 @@ a { color: var(--signal); }
         html = `<dl class="rader">${rader.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
       }
     }
+    const framat = tur ? Math.max(0, tur.ank.findIndex(a => a + f >= t)) : 0;
+    html = varningar(storTur(linje.namn, tur, framat)) + html;
     sattHtml("k-innehall", html);
     // Vagnens läge på raden sätts för sig, så att den glider i stället för att ritas om.
     const pilen = $("k-innehall").querySelector(".linjeband .vagn");
@@ -1319,10 +1441,10 @@ a { color: var(--signal); }
       $("res-hit").onclick = () => window.Resa?.hallplats(namn, true, g[1], g[2]);
     }
     const vald = document.activeElement?.closest?.("#k-innehall [data-n]")?.dataset.n;
-    const nytt = sattHtml("k-innehall", lista.length ? `${snart.length ? "" : `<p class="tom">Inga avgångar den närmaste timmen. Sedan går:</p>`}<ul class="tavla">${lista.map((a, n) =>
+    const nytt = sattHtml("k-innehall", varningar(storHpl(namn)) + (lista.length ? `${snart.length ? "" : `<p class="tom">Inga avgångar den närmaste timmen. Sedan går:</p>`}<ul class="tavla">${lista.map((a, n) =>
       `<li data-n="${n}" role="button" tabindex="0">${bricka(linjer[a.tur.linje], true)}<span class="mot">${esc(D.namn[a.tur.mot])}</span>`
       + `<span class="om${a.avg - t < 60 ? " nu" : ""}">${a.avg - t > 1200 ? tid(a.avg) : omMin(a.avg, t)}${a.f > 120 ? ` <span class="sen">+${Math.round(a.f / 60)}</span>` : ""}</span></li>`).join("")}</ul>`
-      : `<p class="tom">${tysta.includes(namn) ? `Inga ${ORDEN.inga} stannar här idag. Därför är hållplatsen grå på kartan.` : filt.typer.size || filt.linjer.size ? "Inga fler avgångar idag för det du har valt i tratten." : "Inga fler avgångar idag."}</p>`);
+      : `<p class="tom">${tysta.includes(namn) ? `Inga ${ORDEN.inga} stannar här idag. Därför är hållplatsen grå på kartan.` : filt.typer.size || filt.linjer.size ? "Inga fler avgångar idag för det du har valt i tratten." : "Inga fler avgångar idag."}</p>`));
     if (nytt && vald) $("k-innehall").querySelector(`[data-n="${vald}"]`)?.focus();
     if (nytt) $("k-innehall").querySelectorAll(".tavla li").forEach(li => li.onclick = () => {
       const a = lista[+li.dataset.n];
@@ -1436,6 +1558,7 @@ a { color: var(--signal); }
       }
     }
     ctx.globalAlpha = 1;
+    ritaMarken();
     if (konfetti.length) ritaKonfetti(dt);
     klockEl.textContent = tidSek(t);
     antalEl.textContent = lista.length;
@@ -1448,6 +1571,21 @@ a { color: var(--signal); }
       if (valt) visaKort(t);
       tidReglage.setAttribute("aria-valuetext", tid(t));
       senastKort = nuMs;
+    }
+  }
+
+  // En gul triangel snett ovanför hållplatser med en störning.
+  function ritaMarken() {
+    if (!klocka.foljer) return;
+    const h = Math.max(7, Math.min(12, 5.5 * vy.k + 3)), av = 5 + LB * vy.k * 0.7;
+    for (const m of storMarken) {
+      const sx = (m.x - vy.x) * vy.k + av, sy = (m.y - vy.y) * vy.k - av;
+      m.sx = sx; m.sy = sy;
+      if (sx < -20 || sy < -20 || sx > bredd + 20 || sy > hojd + 20) continue;
+      ctx.beginPath(); ctx.moveTo(sx, sy - h); ctx.lineTo(sx + h, sy + h * 0.75); ctx.lineTo(sx - h, sy + h * 0.75); ctx.closePath();
+      ctx.lineJoin = "round"; ctx.lineWidth = 2.5; ctx.strokeStyle = m.stor ? "#8f1d12" : "#14212c"; ctx.fillStyle = "#ffb547";
+      ctx.stroke(); ctx.fill();
+      ctx.fillStyle = "#14212c"; ctx.fillRect(sx - h * 0.1, sy - h * 0.4, h * 0.2, h * 0.62); ctx.fillRect(sx - h * 0.1, sy + h * 0.36, h * 0.2, h * 0.2);
     }
   }
 

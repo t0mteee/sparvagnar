@@ -127,6 +127,14 @@ def vasttrafik():
               f"{t['latitude']:.5f}, {t['longitude']:.5f}, färg {t['line'].get('backgroundColor')}")
     print("  Kvotuppgifter i svaret: " + (", ".join(f"{k}={v}" for k, v in kvot.items()) or "inga"))
 
+    req = urllib.request.Request(f"{API}/ts/v1/traffic-situations", headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            print(f"Västtrafik: {len(json.load(resp))} trafikstörningar, pågående och kommande.")
+    except urllib.error.HTTPError as e:
+        tips = " Prenumererar applikationen på Störning v1?" if e.code in (401, 403) else ""
+        print(f"Västtrafik: störningarna svarade {e.code}.{tips} Kartan fungerar utan dem.")
+
 
 def gtfs():
     path = "/data/vt.zip"

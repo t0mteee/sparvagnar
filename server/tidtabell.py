@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 # Höjs när bygg_dag ändras, så att servern inte använder en gammal dagsfil.
-VERSION = 5
+VERSION = 6
 SPARVAGN = {"0"} | {str(t) for t in range(900, 907)}
 BUSS = {"3"} | {str(t) for t in range(700, 717)}
 TAG = {"2"} | {str(t) for t in range(100, 118)}
@@ -91,10 +91,13 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     syns, men "inne" säger vilka som ligger inom rutan. bara(linjenamn, typ)
     väljer linjer, när området inte ska ha alla av sina slag.
 
-    Returnerar {"dag", "version", "turer", "former", "stationer", "typer", "vilande"} där varje tur är
+    Returnerar {"dag", "version", "turer", "former", "stationer", "typer", "vilande", "linje_id",
+    "hpl_id"} där varje tur är
     {"linje", "mot", "skylt", "form", "stopp": [(namn, ankomst, avgång, avstånd)], "inne": [bool]}.
     vilande är linjerna som stannar i området någon av de kommande sju dagarna
     men inte idag, som linjer som bara kör på vardagar, med sina slag.
+    linje_id och hpl_id är Västtrafiks nummer på områdets linjer och hållplatser,
+    med namnen på kartan; störningarna pekar ut dem så (storning.py).
     """
     z = zipfile.ZipFile(zip_path)
     feed = next(_rader(z, "feed_info.txt"), {}) if "feed_info.txt" in z.namelist() else {}
@@ -113,9 +116,9 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
             continue
         forskj = ([0] if r["service_id"] in idag else []) + ([-86400] if r["service_id"] in igar else [])
         if forskj:
-            turer[r["trip_id"]] = (linje[r["route_id"]], r["shape_id"], forskj)
+            turer[r["trip_id"]] = (r["route_id"], r["shape_id"], forskj)
         elif r["service_id"] in veckan:
-            veckans[r["trip_id"]] = linje[r["route_id"]]
+            veckans[r["trip_id"]] = r["route_id"]
 
     stopp = {r["stop_id"]: r for r in _rader(z, "stops.txt")}
 
@@ -133,9 +136,9 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     for r in _rader(z, "stop_times.txt"):
         tur = r["trip_id"]
         if tur not in turer:
-            l = veckans.get(tur)
-            if l and l not in andra_dagar and inom(r["stop_id"]):
-                andra_dagar.add(l)
+            rid = veckans.get(tur)
+            if rid and rid not in andra_dagar and inom(r["stop_id"]):
+                andra_dagar.add(rid)
             continue
         if tur != forra:
             if forra and not any(a[6] for a in anrop[forra]):
@@ -171,12 +174,12 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     resultat = []
     for trip_id, a in anrop.items():
         a.sort()
-        linje_, form, forskjutningar = turer[trip_id]
+        rid, form, forskjutningar = turer[trip_id]
         for forskj in forskjutningar:
             if a[-1][2] + forskj < 0:  # gårdagens tur som slutade före midnatt
                 continue
             resultat.append({
-                "linje": linje_, "mot": a[-1][1], "skylt": a[0][5] or a[-1][1], "form": form,
+                "linje": linje[rid], "mot": a[-1][1], "skylt": a[0][5] or a[-1][1], "form": form,
                 "stopp": [(n, ank + forskj, avg + forskj, d) for _, n, ank, avg, d, *_ in a],
                 "inne": [x[6] for x in a],
             })
@@ -184,16 +187,18 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
 
     # Hållplatserna inom rutan, med läge i meter. Läget tas från den hållplats
     # turerna stannar vid; samma namn finns på flera orter i Västtrafiks område.
-    stationer = {}
+    stationer, hpl_id = {}, {}
     for a in anrop.values():
         for x in a:
             if x[6]:
                 s = stopp[x[7]]
+                hpl_id[x[7]] = x[1]
                 stationer[x[1]] = meter(float(s["stop_lat"]), float(s["stop_lon"]))
     korda = {t["linje"] for t in resultat}
     return {"dag": dag.isoformat(), "version": feed.get("feed_version", ""), "turer": resultat,
             "former": former, "stationer": stationer, "typer": typ,
-            "vilande": sorted(andra_dagar - korda, key=lambda s: (not s.isdigit(), s.zfill(3)))}
+            "vilande": sorted({linje[r] for r in andra_dagar} - korda, key=lambda s: (not s.isdigit(), s.zfill(3))),
+            "linje_id": {r: linje[r] for r in sorted({turer[t][0] for t in anrop} | andra_dagar)}, "hpl_id": hpl_id}
 
 
 def klientdata(dag, layout):

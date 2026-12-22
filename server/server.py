@@ -8,6 +8,7 @@ serversidan. Bara standardbiblioteket, ingen pip.
   GET /karta.svg?omrade=    områdets karta
   GET /api/dag?omrade=      dagens turer, vägar och linjer
   GET /api/live?omrade=     senaste positionerna, kopplade till turerna
+  GET /api/storningar?omrade=   trafikstörningarna som gäller nu (se storning.py)
   GET /api/status           vad servern håller på med, per område
   GET /api/karta?omrade=    kartan som vektordata, för appen (se vektor.py)
   GET /api/platser, /api/resa, /api/resa/detaljer   reseplanering (se resa.py)
@@ -16,7 +17,8 @@ omrade är en nyckel i omraden.py: goteborg (spårvagnarna, standard),
 goteborg-buss, kungsbacka, boras och så vidare. Tidtabellen hämtas från
 Trafiklab högst en gång per dygn, och morgondagens turer räknas fram sent på
 kvällen så att de finns vid midnatt.
-Positionerna hämtas var 5:e sekund, men bara för områden som någon har öppna.
+Positionerna hämtas var 5:e sekund, men bara för områden som någon har öppna,
+och störningarna var femte minut, bara när någon har ett område öppet.
 """
 import concurrent.futures
 import gzip
@@ -39,6 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import realtid  # noqa: E402
 import resa  # noqa: E402
+import storning  # noqa: E402
 import tidtabell  # noqa: E402
 from omraden import OMRADEN  # noqa: E402
 from vektor import vektor  # noqa: E402
@@ -68,6 +71,7 @@ KOD = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.h
 lager = threading.Lock()
 VT = realtid.Vasttrafik(VT_NYCKEL, VT_HEMLIGHET) if VT_NYCKEL and VT_HEMLIGHET else None
 RESOR = resa.Resor(VT_NYCKEL, VT_HEMLIGHET, vt=VT)
+STORNINGAR = storning.Storningar(VT) if VT else None
 
 
 class Omrade:
@@ -98,6 +102,8 @@ class Omrade:
         self.klient = None       # gzippad JSON till sidan
         self.matchning = None
         self.live = {"vagnar": [], "tid": 0}
+        self.storningar = []
+        self.storning_id = ""    # en summa av listan, tom när den är tom
         self.tittare = 0.0
         self.status = {"tidtabell": "startar", "realtid": "väntar"}
 
@@ -357,6 +363,58 @@ def realtid_loop():
             time.sleep(0.5)
 
 
+# ---------- Störningarna ----------
+
+def satt_storningar(omr, lista):
+    text = json.dumps(lista, ensure_ascii=False, sort_keys=True)
+    with lager:
+        omr.storningar, omr.storning_id = lista, hashlib.sha1(text.encode()).hexdigest()[:10] if lista else ""
+
+
+def storning_varv(raknat):
+    """Hämtar när det är dags, och räknar om listan för de områden någon tittar på.
+
+    raknat är vad listorna räknades ur sist. Tiden är med i den, eftersom
+    störningar börjar och slutar. Ett område som ingen tittar på töms, så att
+    nästa som öppnar det inte först får se gamla störningar.
+    """
+    nu = time.time()
+    with lager:
+        oppna = {k for k, o in OMR.items() if nu - o.tittare < TITTAR_S}
+    if oppna and nu >= STORNINGAR.nasta:
+        STORNINGAR.hamta()
+    for k, omr in OMR.items():
+        with lager:
+            dag, dag_id = omr.dag, omr.dag_id
+        if k not in oppna or not dag:
+            if raknat.pop(k, None):
+                satt_storningar(omr, [])
+            satt_status(omr, storningar=STORNINGAR.fel or "vilar, ingen tittar")
+            continue
+        ur = (STORNINGAR.hamtad, STORNINGAR.fel, dag_id, int(nu // 30))
+        if raknat.get(k) == ur:
+            continue
+        lista = STORNINGAR.for_omrade(dag["linje_id"], dag["hpl_id"], "tag" in omr.slag)
+        satt_storningar(omr, lista)
+        satt_status(omr, storningar=STORNINGAR.fel or f"{len(lista)} just nu")
+        raknat[k] = ur
+
+
+def storning_loop():
+    if not STORNINGAR:
+        for omr in OMR.values():
+            satt_status(omr, storningar=FEL_NYCKEL)
+        return
+    raknat = {}
+    while True:
+        try:
+            storning_varv(raknat)
+        except Exception as e:
+            logg("störningarna:", dolj(repr(e)))
+            traceback.print_exc()
+        time.sleep(2)
+
+
 def _avstand_ruta(lat, lon, ruta):
     """Avstånd i meter från en punkt till närmaste punkt i rutan (0 om inuti)."""
     clat = min(max(lat, ruta[0]), ruta[2])
@@ -484,10 +542,15 @@ class Handler(BaseHTTPRequestHandler):
                 # Sidan visar texten för den som tittar; detaljerna står i /api/status.
                 self.json(503, {"fel": "Dagens tidtabell går inte att hämta just nu."
                                 if status.startswith(("fel", "ingen")) else "Dagens tidtabell görs i ordning."})
+        elif vag == "/api/storningar":
+            with lager:
+                svar = {"id": omr.storning_id, "lista": omr.storningar}
+            self.json(200, svar)
         elif vag == "/api/live":
             with lager:
                 omr.tittare = time.time()
                 live, status, aktuell = dict(omr.live), dict(omr.status), omr.dag_id
+                live["storningar"] = omr.storning_id     # ny summa: hämta /api/storningar
             live["alder"] = round(time.time() - live["tid"], 1) if live["tid"] else None
             # Ett enstaka misslyckat anrop märks inte: positionerna räcker en stund.
             # Detaljerna står i /api/status.
@@ -504,5 +567,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     threading.Thread(target=tidtabell_loop, daemon=True).start()
     threading.Thread(target=realtid_loop, daemon=True).start()
+    threading.Thread(target=storning_loop, daemon=True).start()
     logg(f"kartan på port {PORT}, områden: {', '.join(o.conf['namn'] for o in OMR.values())}")
     ThreadingHTTPServer(("", PORT), Handler).serve_forever()
