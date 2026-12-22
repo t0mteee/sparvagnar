@@ -9,6 +9,8 @@ import UIKit
 /// (server/tidtabell.py, klientdata).
 struct DagJSON: Decodable {
     let dag: String
+    /// Vilken lista med turer det är. Realtiden pekar ut turerna med deras nummer i listan.
+    let id: String?
     let storlek: [Double]
     let linjebredd: Double?
     let linjer: [LinjeJSON]
@@ -66,6 +68,9 @@ struct LiveJSON: Decodable {
     let fel: String?
     let alder: Double?
     let layout: String?
+    /// Listan positionernas turer hör till, och den lista servern har nu (DagJSON.id).
+    let dagid: String?
+    let aktuell: String?
 }
 
 struct VagnJSON: Decodable {
@@ -211,6 +216,7 @@ struct Station {
 
 final class Dag {
     let datum: String
+    let id: String?
     let storlek: CGSize
     let linjebredd: Double
     let linjer: [Linje]
@@ -283,6 +289,7 @@ final class Dag {
         }
 
         datum = j.dag
+        id = j.id
         storlek = CGSize(width: j.storlek[0], height: j.storlek[1])
         linjebredd = j.linjebredd ?? 4.4
         self.linjer = linjer

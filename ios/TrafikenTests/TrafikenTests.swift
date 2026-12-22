@@ -102,4 +102,53 @@ final class TrafikenTests: XCTestCase {
         XCTAssertEqual(app.valt, .vagn("live42"))
         XCTAssertEqual(app.folj, "live42")
     }
+
+    @MainActor func testVagnenBehallsNarManSpolar() throws {
+        let app = AppModell()
+        app.dag = try dag()
+        app.live["ab12"] = LiveVagn(ref: "ab12", linje: "5", mot: "Korsvägen", tur: 0, nara: nil,
+                                    fMal: 120, fVisad: 120, takt: 0)
+        app.liveHamtad = Date()
+        app.valt = .vagn("ab12")
+        app.folj = "ab12"
+        app.stall(10200, fart: 1)
+        XCTAssertEqual(app.valt, .vagn("t0"))
+        XCTAssertEqual(app.folj, "t0")
+        XCTAssertNotNil(app.vagnInfo("t0"))
+        app.folj = nil
+    }
+
+    @MainActor func testEttMissatSvarStangerInteAvRealtiden() {
+        let app = AppModell()
+        app.liveHamtad = Date().addingTimeInterval(-10)
+        app.liveFel = "Får ingen kontakt just nu."
+        XCTAssertTrue(app.harLive)
+        app.liveHamtad = Date().addingTimeInterval(-31)
+        XCTAssertFalse(app.harLive)
+    }
+
+    func testResansKlockaArSvenskOchHar24Timmar() {
+        XCTAssertEqual(ResTid.klocka("2026-12-22T22:05:00+01:00"), "22:05")
+        XCTAssertEqual(ResTid.klocka("2026-07-01T20:05:00Z"), "22:05")
+        XCTAssertEqual(ResTid.klocka(nil), "–")
+    }
+
+    @MainActor func testResansTagRitasLangsTagetsLinjeInteBussens() throws {
+        let data = Data("""
+        {"dag":"2026-12-22","storlek":[100,100],
+         "linjer":[{"namn":"82","farg":"#992233","text":"#ffffff","typ":"buss"},{"namn":"Tåg","farg":"#0066aa","text":"#ffffff","typ":"tag"}],
+         "namn":["A","B"],"stationer":[[0,0,0],[1,40,40]],
+         "hopp":[[0,0,40,40],[0,0,0,40,40,40]],
+         "turer":[[0,1,10000,[0],[0,1],[0,0,600,0]],[1,1,10000,[1],[0,1],[0,0,600,0]]]}
+        """.utf8)
+        let karta = Dag(try JSONDecoder().decode(DagJSON.self, from: data), omrade: "molndal")
+        func fard(_ slag: String) throws -> ResDel {
+            try JSONDecoder().decode(ResDel.self, from: Data("""
+            {"typ":"fard","linje":"82","slag":"\(slag)","fran":"A","till":"B"}
+            """.utf8))
+        }
+        XCTAssertEqual(ResLinje.vag(try fard("tag"), "A", "B", dag: karta)?.count, 3)
+        XCTAssertEqual(ResLinje.vag(try fard("buss"), "A", "B", dag: karta)?.count, 2)
+        XCTAssertNil(ResLinje.vag(try fard("sparvagn"), "A", "B", dag: karta))
+    }
 }

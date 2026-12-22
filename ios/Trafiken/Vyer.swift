@@ -156,7 +156,7 @@ private struct ToppPanel: View {
                                 .foregroundStyle(tema.signal)
                         }
                     } else if !app.harLive, let fel = app.liveFel {
-                        Text("Ingen realtid: \(fel)").font(.footnote).foregroundStyle(tema.muted)
+                        Text("\(fel) Kartan visar tidtabellen så länge.").font(.footnote).foregroundStyle(tema.muted)
                     }
                 }
             }
@@ -730,7 +730,7 @@ private struct VagnKort: View {
                 }
             }
         } else {
-            Text(app.visarLive ? "Vagnen är inte ute längre." : "Realtid saknas. Kartan visar tidtabellen.").foregroundStyle(app.tema.muted)
+            Text(app.visarLive ? "Vagnen är inte ute längre." : "Ser inte vagnen just nu. Kartan visar tidtabellen.").foregroundStyle(app.tema.muted)
         }
     }
 

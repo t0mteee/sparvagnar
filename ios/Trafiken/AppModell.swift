@@ -181,6 +181,7 @@ final class AppModell {
         didSet {
             guard folj != oldValue else { return }
             borjaFolja()
+            UIApplication.shared.isIdleTimerDisabled = folj != nil     // skärmen släcks inte medan man åker med
             if folj != nil { Telemetri.signal("AkMed.startad", ["omrade": omrade]) }
         }
     }
@@ -279,6 +280,7 @@ final class AppModell {
     }
 
     func stall(_ b: Double, fart f: Double) {
+        behallVagnen()
         if f > 0 { spelfart = f }
         bas = b
         ankare = Date()
@@ -303,7 +305,8 @@ final class AppModell {
         haptik += 1
     }
 
-    var harLive: Bool { liveFel == nil && (liveHamtad.map { Date().timeIntervalSince($0) < 30 } ?? false) }
+    /// Ett enstaka missat svar gör inget: positionerna räcker en halv minut.
+    var harLive: Bool { liveHamtad.map { Date().timeIntervalSince($0) < 30 } ?? false }
     var visarLive: Bool { foljer && harLive }
 
     // MARK: Hämta
@@ -368,17 +371,24 @@ final class AppModell {
 
     private func tillampa(_ dj: DagJSON, _ kj: KartaJSON, omr: String) {
         let nyDag = Dag(dj, omrade: omr)
+        // Samma karta med nya turer (en ny dag): det man tittar på får vara kvar.
+        let sammaKarta = karta != nil && karta?.version == kj.version && dag?.omrade == nyDag.omrade
         if !nyDag.omraden.isEmpty { kandaOmraden = nyDag.omraden }
         dag = nyDag
         karta = Karta(kj)
         live = [:]
         liveHamtad = nil
         liveFel = nil
-        if vantandeFortsattning == nil && vantandeHallplats == nil { valt = nil }
-        markerad = nil
-        minPosition = nil
+        // En vagn pekas ut med turens nummer, som inte gäller i de nya turerna.
+        if case .vagn = valt, vantandeFortsattning == nil { valt = nil }
         rakaTysta()
-        hem(animerat: false)
+        if sammaKarta {
+            if let m = markerad, nyDag.linje(m) == nil { markerad = nil }
+        } else {
+            markerad = nil
+            minPosition = nil
+            hem(animerat: false)
+        }
     }
 
     private func efterLaddning() async {
@@ -422,16 +432,21 @@ final class AppModell {
         do {
             let j = try await Server.hamta(LiveJSON.self, "api/live", omrade: omr)
             guard !Task.isCancelled, omr == omrade, self.dag === dag else { return }
-            liveFel = j.fel == nil ? nil : "Positioner saknas just nu."
-            // Vid första anropet efter vila kan servern svara med gårdagens fordon.
-            // Turindex får aldrig användas med en annan dags tidtabell.
-            guard j.fel == nil, let tid = j.tid, tid > 0, (j.alder ?? 0) < 30 else {
-                liveHamtad = nil
-                return
-            }
-            if (j.dag.map { $0 != dag.datum } ?? false) || (j.layout.map { $0 != dag.layout } ?? false) {
+            liveFel = j.fel == nil ? nil : "Västtrafik svarar inte just nu."
+            // Vid första anropet efter vila kan servern svara med gamla positioner.
+            let farska = (j.tid ?? 0) > 0 && (j.alder ?? 0) < 30
+            // Turindex får aldrig användas med en annan lista med turer: en annan
+            // dags, eller samma dags ur en nyare tidtabell.
+            func skiljer(_ lista: String?) -> Bool { lista != nil && dag.id != nil && lista != dag.id }
+            let nyLista = j.aktuell != nil ? skiljer(j.aktuell) : farska && (j.dag.map { $0 != dag.datum } ?? false)
+            if nyLista || (j.layout.map { $0 != dag.layout } ?? false) {
                 liveHamtad = nil
                 await ladda(anvandCache: false)
+                return
+            }
+            // Har servern nyss bytt lista kan positionerna höra till den gamla. Vänta på nästa svar.
+            guard farska, !skiljer(j.dagid) else {
+                if !harLive { behallVagnen() }
                 return
             }
             var nya: [String: LiveVagn] = [:]
@@ -446,7 +461,8 @@ final class AppModell {
             if vantandeFortsattning != nil { avslutaFortsattning() }
         } catch {
             guard !Task.isCancelled, omr == omrade, self.dag === dag else { return }
-            liveFel = "Får inget svar från servern."
+            liveFel = "Får ingen kontakt just nu."
+            if !harLive { behallVagnen() }
         }
     }
 
@@ -654,6 +670,15 @@ final class AppModell {
         let foljde = folj == id
         valt = .vagn(lv.ref)
         if foljde { folj = lv.ref }
+    }
+
+    /// Tvärtom: när man spolar, eller när realtiden tystnar, är det fortfarande
+    /// samma vagn man har valt eller åker med, nu enligt tidtabellen.
+    func behallVagnen() {
+        guard case .vagn(let id) = valt, let v = live[id], let dag, v.tur >= 0, v.tur < dag.turer.count else { return }
+        let foljde = folj == id, ny = "t\(v.tur)"
+        valt = .vagn(ny)
+        if foljde { folj = ny }
     }
 
     private func avslutaFortsattning() {

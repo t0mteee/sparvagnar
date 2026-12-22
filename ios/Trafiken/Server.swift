@@ -47,12 +47,13 @@ enum Server {
 
     /// Hämtar med ETag/If-None-Match och sparar svaret på disk, så att nästa
     /// start går på nolltid och sparar både batteri och bandbredd.
-    static func hamtaCachat<T: Decodable>(_ typ: T.Type, _ vag: String, omrade: String) async throws -> (varde: T, oforandrad: Bool) {
+    static func hamtaCachat<T: Decodable>(_ typ: T.Type, _ vag: String, omrade: String,
+                                          fragaOmNyare: Bool = true) async throws -> (varde: T, oforandrad: Bool) {
         var u = URLComponents(url: bas.appendingPathComponent(vag), resolvingAgainstBaseURL: false)!
         u.queryItems = [URLQueryItem(name: "omrade", value: omrade)]
         var req = URLRequest(url: u.url!)
         let filer = cacheFiler(vag, omrade: omrade)
-        if let filer, FileManager.default.fileExists(atPath: filer.data.path),
+        if fragaOmNyare, let filer, FileManager.default.fileExists(atPath: filer.data.path),
            let etag = try? String(contentsOf: filer.etag, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
            !etag.isEmpty {
             req.setValue(etag, forHTTPHeaderField: "If-None-Match")
@@ -60,8 +61,10 @@ enum Server {
         let (data, svar) = try await session.data(for: req)
         let http = svar as? HTTPURLResponse
         let kod = http?.statusCode ?? 0
-        if kod == 304, let cached = lasCache(typ, vag, omrade: omrade) {
-            return (cached, true)
+        if kod == 304, fragaOmNyare {
+            if let cached = lasCache(typ, vag, omrade: omrade) { return (cached, true) }
+            // Den sparade filen går inte att läsa: hämta hela igen.
+            return try await hamtaCachat(typ, vag, omrade: omrade, fragaOmNyare: false)
         }
         guard kod == 200 else { throw ServerFel.status(kod) }
         let decoded = try JSONDecoder().decode(T.self, from: data)
@@ -69,6 +72,8 @@ enum Server {
             try? data.write(to: filer.data, options: .atomic)
             if let etag = http?.value(forHTTPHeaderField: "ETag") {
                 try? etag.write(to: filer.etag, atomically: true, encoding: .utf8)
+            } else {
+                try? FileManager.default.removeItem(at: filer.etag)
             }
         }
         return (decoded, false)
@@ -92,9 +97,9 @@ enum Server {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
                 return "Ingen internetanslutning."
             case .timedOut:
-                return "Servern svarade inte i tid."
+                return "Det tog för lång tid att få svar."
             case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
-                return "Kunde inte nå servern just nu."
+                return "Får ingen kontakt just nu."
             default:
                 return "Kunde inte hämta data just nu."
             }
@@ -108,9 +113,9 @@ enum ServerFel: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .status(503): return "Servern bygger dagens tidtabell."
+        case .status(503): return "Dagens tidtabell görs i ordning."
         case .status(429): return "För många förfrågningar just nu."
-        case .status(let kod): return "Servern svarade \(kod)."
+        case .status: return "Det gick inte just nu."
         }
     }
 }

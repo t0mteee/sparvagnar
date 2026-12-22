@@ -34,7 +34,7 @@ Kör enhetstesterna med Product → Test i schemat Trafiken på en iPhone-simula
 - `Modell.swift`: serverns JSON (inkl. `omradeRutor` och `/api/hitta`) och dagens tidtabell.
 - `Server.swift`: nätverksanrop, lokal `ETag`-diskcache för karta/tidtabell och vänliga svenska feltexter.
 - `Lage.swift`: var en tur är vid en viss tid, samma räkning som sidan.
-- `AppModell.swift`: område, klocka, realtid, kartutsnitt med begränsad panorering och glidtröghet, val, favoriter, Åk med (inkl. automatisk överlämning över kartgränser) och snabb platsmatchning.
+- `AppModell.swift`: område, klocka, realtid (ett missat svar gör inget, och den valda vagnen behålls när man spolar eller realtiden tystnar), kartutsnitt med begränsad panorering och glidtröghet, val, favoriter, Åk med (inkl. automatisk överlämning över kartgränser) och snabb platsmatchning.
 - `KartStart.swift`: introduktion, svepbara favoriter med avgångar, tidtabellsmarkering och StoreKit-fråga efter fem användningsdagar och visad resa.
 - `KartSok.swift`: lokalt sökindex för hållplatser och linjer i alla områden, med alternativa namn för Göteborg Central.
 - `KartVy.swift`: kartan och vagnarna i SwiftUI Canvas, med pausad animering i bakgrunden och tydlig förseningskapsel.

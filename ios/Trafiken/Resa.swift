@@ -136,7 +136,7 @@ enum ResTid {
 
     static func klocka(_ s: String?) -> String {
         guard let d = datum(s) else { return "–" }
-        return d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        return Tid.klocka(Tid.sekunder(d))      // alltid 24 timmar och svensk tid, vad telefonen än är inställd på
     }
 
     static func restid(_ m: Int?) -> String {
@@ -993,7 +993,7 @@ private struct ResDetalj: View {
             if let forra, forra != forsta.p { ut.append(Bit(p: [forra, forsta.p], farg: .gray, gang: true)) }
             var p = [forsta.p]
             for (a, b) in zip(stationer, stationer.dropFirst()) where a.namn != b.namn {
-                p += vag(d.linje ?? "", a.namn, b.namn, dag: dag) ?? [b.p]
+                p += vag(d, a.namn, b.namn, dag: dag) ?? [b.p]
             }
             ut.append(Bit(p: p, farg: d.bricka.farg, gang: false))
             forra = p.last
@@ -1002,9 +1002,13 @@ private struct ResDetalj: View {
     }
 
     /// Kartans väg för linjen mellan två hållplatser i rad, om någon tur kör den.
-    private static func vag(_ linje: String, _ a: String, _ b: String, dag: Dag) -> [CGPoint]? {
-        guard let li = dag.linjer.firstIndex(where: { $0.namn == linje }) else { return nil }
-        for tur in dag.turer where tur.linje == li {
+    /// Bussar och tåg kan ha samma nummer, så slaget måste stämma. På kartor med
+    /// både buss och tåg heter tågen "Tåg" eller "Öresund", så där duger alla tåg.
+    static func vag(_ d: ResDel, _ a: String, _ b: String, dag: Dag) -> [CGPoint]? {
+        let sammaSlag = dag.linjer.indices.filter { dag.linjer[$0].typ == d.fordonstyp }
+        let sammaLinje = sammaSlag.filter { dag.linjer[$0].namn == d.linje }
+        let linjer = sammaLinje.isEmpty && d.fordonstyp == .tag ? sammaSlag : sammaLinje
+        for tur in dag.turer where linjer.contains(tur.linje) {
             for i in 0..<(tur.stopp.count - 1) where i < tur.hopp.count && tur.hopp[i] >= 0
                 && dag.namn[tur.stopp[i]] == a && dag.namn[tur.stopp[i + 1]] == b {
                 return dag.vagar[tur.hopp[i]].p
@@ -1088,7 +1092,11 @@ extension Resplan {
     func res(_ namn: String, hit: Bool, _ app: AppModell) {
         app.valt = .resa
         Task {
-            guard let p = await hallplats(namn, dag: app.dag) else { return }
+            guard let p = await hallplats(namn, dag: app.dag) else {
+                valt = nil
+                minPlatsText = "Hittade inte \(namn) hos Västtrafik. Försök igen, eller skriv namnet."
+                return
+            }
             if hit {
                 borja(till: p)
                 if fran == nil { franMig() }

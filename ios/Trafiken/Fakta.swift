@@ -89,7 +89,8 @@ struct FaktaRad: View {
                     .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
                     .frame(maxWidth: 720)
                     .task(id: nr) {
-                        try? await Task.sleep(for: .seconds(15))
+                        // Ett tryck byter nr och avbryter väntan; då har raden redan bytts.
+                        do { try await Task.sleep(for: .seconds(15)) } catch { return }
                         withAnimation(.snappy) { nr += 1 }
                     }
                 }

@@ -158,7 +158,9 @@ private struct Fordonslager: View {
         let valt = app.valt, minPosition = app.minPosition
         let doldAvKort = app.storlek.width < 700 && app.kortStort && valt != nil
         let pausad = !app.aktiv || doldAvKort || (!app.foljer && app.fart == 0)
-        TimelineView(.animation(paused: pausad)) { tl in
+        // I vanlig fart räcker trettio bilder i sekunden. Det sparar batteri.
+        let lugnt = app.folj == nil && (app.foljer || app.fart <= 1)
+        TimelineView(.animation(minimumInterval: lugnt ? 1.0 / 30 : nil, paused: pausad)) { tl in
             Canvas { ctx, size in
                 guard let dag = app.dag else { return }
                 let t = app.nu(tl.date)
