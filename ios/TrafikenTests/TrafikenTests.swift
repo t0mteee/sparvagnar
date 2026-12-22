@@ -302,6 +302,8 @@ final class TrafikenTests: XCTestCase {
         app.valj(try XCTUnwrap(app.kartrost().punkter.first { $0.valt == .vagn("t0") }))
         XCTAssertEqual(app.valt, .vagn("t0"))
         XCTAssertNotNil(app.uppdrag?.hittad)
+        XCTAssertEqual(app.upplastRubrik("t0", try XCTUnwrap(app.vagnInfo("t0"))), "Spårvagn 5 mot B. Framme 02:56")
+        XCTAssertEqual(app.upplastAntal, "2 spårvagnar och tåg är ute. ")
         app.valj(try XCTUnwrap(app.kartrost().punkter.first { $0.valt == .hallplats("A") }))
         XCTAssertEqual(app.valt, .hallplats("A"))
         // Utanför skärmen finns inget att läsa upp.

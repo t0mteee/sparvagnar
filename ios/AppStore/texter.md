@@ -73,6 +73,14 @@ PLANERA RESAN
 Kartorna visar beräknade lägen längs linjerna. När realtidsuppgifter saknas används tidtabellen. Trafikuppgifterna kommer från Västtrafiks och Trafiklabs öppna data.
 ```
 
+### Nyheter i nästa version (utkast)
+```
+• Trafikstörningar: se på kartan och tavlan när något är annorlunda i trafiken.
+• Widget: nästa avgång från din favorithållplats på hemskärmen och låsskärmen.
+• Uppdrag: tryck på flaggan och hitta rätt vagn på kartan. Konfetti ingår!
+• Kartan fungerar med VoiceOver: vagnar och hållplatser läses upp, och medan du åker med hör du varje ny hållplats.
+```
+
 ### Nyheter i 1.2
 ```
 • Ny tågkarta för hela Västra Götaland! Följ 16 pendel- och regiontåglinjer samt 106 stationer i realtid på en egen samlad karta.
@@ -137,6 +145,14 @@ PLAN YOUR JOURNEY
 • View the route on the map and save frequent destinations.
 
 Vehicle positions are estimates along schematic routes. When live data is unavailable, the app uses scheduled times. Transit data comes from Västtrafik and Trafiklab.
+```
+
+### What's New in the next version (draft)
+```
+• Service disruptions: see on the map and the departure board when traffic is affected.
+• Widget: the next departure from your favourite stop, on your Home Screen and Lock Screen.
+• Missions: tap the flag and find the right vehicle on the map. Confetti included!
+• The map works with VoiceOver: vehicles and stops are read aloud, and while you ride along you hear every new stop.
 ```
 
 ### What's New in 1.2

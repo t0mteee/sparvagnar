@@ -160,7 +160,7 @@ private struct ToppPanel: View {
                                 .foregroundStyle(app.visarLive ? tema.live : tema.signal)
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(app.antalUte) \(app.antalUte == 1 ? ord.ental : ord.flera) är ute. \(app.visarLive ? "Live" : lage(tl.date))")
+                        .accessibilityLabel(app.upplastAntal + (app.visarLive ? "Live" : lage(tl.date)))
                     }
                     if !app.foljer {
                         HStack(spacing: 8) {
@@ -721,9 +721,7 @@ private struct VagnKort: View {
                         .lineLimit(1)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel([app.folj == id ? "Du åker med" : nil, app.upplast(vi),
-                                         vi.live ? app.upplastForsening(vi.f) ?? "I tid" : nil,
-                                         vi.tur.map { "Framme \(Tid.klocka($0.slut + vi.f))" }].compactMap { $0 }.joined(separator: ". "))
+                    .accessibilityLabel(app.upplastRubrik(id, vi))
                     .kortrubrik(id)
                     Spacer(minLength: 4)
                     if vi.tur != nil {
@@ -873,6 +871,10 @@ private struct Hallplatslista: View {
         let tid = i == 0 ? tur.avg[i] + f : tur.ank[i] + f
         let tidText = passerad ? Tid.klocka(tid) : harNu ? "avgår \(Tid.klocka(tur.avg[i] + f))"
             : tid - t > 1200 ? Tid.klocka(tid) : Tid.om(tid, fran: t)
+        let upplast: String
+        if passerad { upplast = "\(namn), passerad \(Tid.klocka(tid))" }
+        else if harNu { upplast = "Står vid \(namn), \(tidText)" }
+        else { upplast = (i == nasta ? "Nästa hållplats " : "") + namn + ", " + Tid.upplast(tid, fran: t) }
         return Button {
             if paKartan && dag.avgangar[namn] != nil {
                 app.oppnaHallplats(namn)
@@ -910,8 +912,7 @@ private struct Hallplatslista: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(passerad ? "\(namn), passerad \(Tid.klocka(tid))" : harNu ? "Står vid \(namn), \(tidText)"
-            : "\(i == nasta ? "Nästa hållplats " : "")\(namn), \(Tid.upplast(tid, fran: t))")
+        .accessibilityLabel(upplast)
     }
 }
 

@@ -66,6 +66,21 @@ extension AppModell {
         return vi.mot.isEmpty ? vad : "\(vad) mot \(vi.mot)"
     }
 
+    /// "Du åker med. Spårvagn 5 mot Torp. I tid. Framme 14:32"
+    func upplastRubrik(_ id: String, _ vi: VagnInfo) -> String {
+        var delar = [upplast(vi)]
+        if folj == id { delar.insert("Du åker med", at: 0) }
+        if vi.live { delar.append(upplastForsening(vi.f) ?? "I tid") }
+        if let tur = vi.tur { delar.append("Framme \(Tid.klocka(tur.slut + vi.f))") }
+        return delar.joined(separator: ". ")
+    }
+
+    /// "84 spårvagnar är ute. "
+    var upplastAntal: String {
+        let ord = dag?.ord ?? (ental: "spårvagn", flera: "spårvagnar")
+        return "\(antalUte) \(antalUte == 1 ? ord.ental : ord.flera) är ute. "
+    }
+
     /// "3 min sen", eller nil när den går ungefär som den ska.
     func upplastForsening(_ f: Double) -> String? {
         guard abs(f) >= 60 else { return nil }
