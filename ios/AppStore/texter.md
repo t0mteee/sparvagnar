@@ -17,7 +17,7 @@ Butiksnamnet gäller endast App Store. På hemskärmen heter appen Vagnkollen. A
 | Åldersgräns | Låt Apple beräkna åldern (förväntat 4+). Välj No för funktioner som saknas, None för innehållstyper som saknas och Not Applicable under Age Categories and Override. |
 | Bundle ID | `se.rahbari.trafiken` (matchar `Konfig/Lokal.xcconfig`) |
 | SKU | `vagnkollen-ios` (förslag; använd det som redan valdes när apposten skapades) |
-| Version / Build | 1.2.1 (Build 5) |
+| Version / Build | 1.3 (Build 6) |
 | Upphovsrätt | `2026 Saman Rahbari` |
 | Integritetspolicy (URL) | `https://raw.githubusercontent.com/t0mteee/sparvagnar/main/ios/AppStore/integritet.md` |
 | Support-URL | `https://github.com/t0mteee/sparvagnar/issues` |
@@ -52,16 +52,19 @@ Var är spårvagnen eller tåget? Följ trafiken live på kartan, se nästa avg�
 ```
 Står du på Brunnsparken och väntar på femman? Sök på linjen eller tryck på en spårvagn på kartan. Se vart den är på väg, om den är försenad och vilka hållplatser den har kvar.
 
-Vagnkollen visar Västtrafiks spårvagnar, bussar, tåg och båtar på linjekartor över Göteborg, hela Västra Götalands tågnät, Kungsbacka, Borås och fler orter i Västsverige.
+Vagnkollen visar Västtrafiks spårvagnar, bussar, tåg och båtar på linjekartor över Göteborg, expressbussarna, hela Västra Götalands tågnät, Kungsbacka, Borås och fler orter i Västsverige.
 
 NÄSTA AVGÅNG
 • Stjärnmärk din hållplats så ser du nästa avgångar direkt på kartan.
 • Svep mellan dina favoriter eller tryck för att öppna hela avgångstavlan.
+• Lägg widgeten på hemskärmen eller låsskärmen och se nästa avgång utan att öppna appen.
 • Hitta hållplatsen närmast dig med hjälp av din position.
 
 FÖLJ TRAFIKEN
 • Sök efter hållplatser och linjer i alla trafikområden.
 • Välj Åk med så följer kartan fordonet längs färden.
+• Se trafikstörningar på kartan, vid hållplatsen och på linjen.
+• Ta ett uppdrag och hitta rätt vagn på kartan.
 • Filtrera vilka linjer och fordon som syns. Välj ljust eller mörkt tema.
 
 PLANERA RESAN
@@ -73,7 +76,7 @@ PLANERA RESAN
 Kartorna visar beräknade lägen längs linjerna. När realtidsuppgifter saknas används tidtabellen. Trafikuppgifterna kommer från Västtrafiks och Trafiklabs öppna data.
 ```
 
-### Nyheter i nästa version (utkast)
+### Nyheter i 1.3
 ```
 • Ny karta med Göteborgs expressbussar, X1 till X90 och flygbussen. Hållplatser där de stannar har en knapp dit.
 • Trafikstörningar: se på kartan och tavlan när något är annorlunda i trafiken.
@@ -127,17 +130,20 @@ Where’s your tram or train? Follow live transit maps for Gothenburg and Västr
 ```
 Waiting for the number 5 at Brunnsparken? Search for the line or tap a tram, bus or train on the map to see its destination, delays and upcoming stops.
 
-Vagnkollen shows Västtrafik trams, buses, trains and ferries on schematic live maps of Gothenburg, the Västra Götaland regional rail network, Kungsbacka, Borås and other parts of West Sweden. The interface is in Swedish.
+Vagnkollen shows Västtrafik trams, buses, trains and ferries on schematic live maps of Gothenburg, its express buses, the Västra Götaland regional rail network, Kungsbacka, Borås and other parts of West Sweden. The interface is in Swedish.
 
 NEXT DEPARTURES
 • Star a stop to see departures on the map as soon as you open the app.
 • Swipe between favourites or tap to see the full departure board.
+• Add the widget to your Home Screen or Lock Screen to see the next departure without opening the app.
 • Find the nearest stop using your location.
 
 FOLLOW A VEHICLE
 • Search for stops and lines across all map areas.
 • Follow regional and commuter trains across Västra Götaland on the dedicated train map.
 • Tap Åk med to follow a vehicle along its route.
+• See service disruptions on the map, at the stop and on the line.
+• Take on a mission and find the right vehicle on the map.
 • Filter lines and transport modes and choose a light or dark theme.
 
 PLAN YOUR JOURNEY
@@ -148,7 +154,7 @@ PLAN YOUR JOURNEY
 Vehicle positions are estimates along schematic routes. When live data is unavailable, the app uses scheduled times. Transit data comes from Västtrafik and Trafiklab.
 ```
 
-### What's New in the next version (draft)
+### What's New in 1.3
 ```
 • New map of Gothenburg's express buses, X1 to X90 and the airport bus. Stops they serve have a button to open it.
 • Service disruptions: see on the map and the departure board when traffic is affected.
@@ -179,7 +185,7 @@ Vehicle positions are estimates along schematic routes. When live data is unavai
 Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) för anonym användningsstatistik (EU-servrar). Appen använder inte reklam- eller korsappsspårning (*Tracking*), och `NSPrivacyTracking` är `false` i `PrivacyInfo.xcprivacy`.
 
 **Vad TelemetryDeck faktiskt skickar:**
-- Enbart anonyma händelsenamn (t.ex. `Omrade.valt`, `Vagn.vald`, `Hallplats.vald`, `AkMed.startad`, `Resa.oppnad`, `Resa.sokt`, `Sok.oppnad`, `Plats.hitta`, inställningsval) samt en app-specifik slumpad/hashad enhetsidentifierare.
+- Enbart anonyma händelsenamn (t.ex. `Omrade.valt`, `Vagn.vald`, `Hallplats.vald`, `AkMed.startad`, `Resa.oppnad`, `Resa.sokt`, `Sok.oppnad`, `Plats.hitta`, `Favorit.sparad`, `Uppdrag.startat`, `Uppdrag.klarat`, inställningsval) samt en app-specifik slumpad/hashad enhetsidentifierare.
 - Skickar **aldrig** GPS-koordinater, sökord, favoriter, hållplatsnamn eller personuppgifter.
 
 **Förslag till App Privacy utifrån appen och serverns nuvarande kod:**
@@ -190,7 +196,7 @@ Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) f�
      - Purpose: **App Functionality**
      - Linked to user's identity: **No**
      - Used for tracking: **No**
-   - **Search History** *(reseplanerarens sökord, platser och resesvar mellanlagras på servern)*
+   - **Search History** *(reseplanerarens sökord, platser och resesvar, och widgetens avgångar, mellanlagras på servern)*
      - Purpose: **App Functionality**
      - Linked to user's identity: **No**
      - Used for tracking: **No**
@@ -202,7 +208,7 @@ Appen använder **TelemetryDeck** (`TELEMETRYDECK_APP_ID` i `Lokal.xcconfig`) f�
      - Purpose: **Analytics**
      - Linked to user's identity: **No**
      - Used for tracking: **No**
-3. Inget annat kryssas i.
+3. Inget annat kryssas i. Version 1.3 lägger inte till någon ny datatyp.
 
 Underlaget förutsätter att driftsmiljön inte sparar ytterligare personuppgifter
 eller begärandehistorik. Serverkoden har ingen HTTP-anropslogg men har en
@@ -240,6 +246,12 @@ How to test:
 4. Search for "Göteborg C" to switch maps or "5" to highlight a line.
 5. Tap "Resa" to plan a trip, for example from Brunnsparken to Korsvägen.
    Select a result to see the trip on the map.
+6. New in 1.3: star a stop, then add the "Nästa avgång" widget to the Home Screen or
+   Lock Screen. It shows departures from that stop.
+7. New in 1.3: tap the flag button for a small game: find a certain vehicle on the map.
+8. New in 1.3: service disruptions from Västtrafik appear as a button at the top of the
+   map. The button is hidden when there are no current disruptions.
+9. New in 1.3: tap the area name at the top left and choose "Göteborg · Expressbussar".
 
 Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate late at night.
 ```
@@ -265,5 +277,50 @@ Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate l
   4. Dina favoriter direkt på kartan — favoritpanelen.
   5. Planera din resa — reseförslag och snabblista.
   6. En sökning för alla kartor — linje 5.
-* **Ladda upp arkivet:**
-  Skapa version 1.2.1 på den befintliga apposten. Öppna `ios/build/Vagnkollen-1.2.1.xcarchive` i Xcode Organizer (`open ios/build/Vagnkollen-1.2.1.xcarchive`) → **Distribute App** → **App Store Connect** → **Upload** (eller använd `xcodebuild -exportArchive` med `ios/build/upload-1.1.plist`).
+* **Skärmbilder 1.3 (att göra)**
+  Bilderna från 1.1 får vara kvar, men de saknar flaggan i knappraden och visar
+  inget av det nya. Ta om dem i simulatorn och lägg till två:
+  1. Var är min spårvagn?
+  2. När går nästa vagn?
+  3. Nästa avgång på hemskärmen *(ny: widgeten)*
+  4. Följ expressbussarna *(ny: kartan med expressbussar)*
+  5. Vilken väg tar jag?
+  6. Dina favoriter direkt på kartan
+  7. Planera din resa
+  8. En sökning för alla kartor
+
+  Ta dem en vardag på dagen, när det är många fordon ute. `$BID` är appens
+  bundle-id. Startargumenten väljer karta, hållplats och tema:
+
+  ```
+  xcrun simctl status_bar booted override --batteryState charged --batteryLevel 100
+  xcrun simctl launch booted $BID -omrade goteborg-express -oppnaHallplats "Korsvägen" -temaVal dag
+  xcrun simctl io booted screenshot 04-expressbussar.png
+  ```
+
+  Låt klockan vara den riktiga, så att den stämmer med avgångarna i bilden.
+  iPhone Duo är en ny storlek som enligt Apple krävs från april 2027 för appar
+  byggda med iOS 27.1 SDK eller senare; kontrollera i tabellen ovan.
+* **Bygga och ladda upp 1.3** (på en Mac med Xcode 26 eller senare, inloggad med
+  utvecklarkontot under Xcode → Settings → Accounts, och med `Konfig/Lokal.xcconfig`):
+
+  ```
+  git pull && cd ios && xcodegen generate
+  xcodebuild test -project Trafiken.xcodeproj -scheme Trafiken -destination 'platform=iOS Simulator,name=<iPhone>'
+  xcodebuild archive -project Trafiken.xcodeproj -scheme Trafiken -destination 'generic/platform=iOS' \
+      -archivePath build/Vagnkollen-1.3.xcarchive -allowProvisioningUpdates
+  xcodebuild -exportArchive -archivePath build/Vagnkollen-1.3.xcarchive \
+      -exportOptionsPlist AppStore/ladda-upp.plist -exportPath build/upp -allowProvisioningUpdates
+  ```
+
+  Den sista raden laddar upp till App Store Connect. Det går också att öppna
+  arkivet i Xcode Organizer: **Distribute App** → **App Store Connect** → **Upload**.
+  Widgeten är ny och behöver ett eget app-id och en appgrupp; Xcode skapar dem
+  vid första bygget.
+* **Prova på en riktig telefon före uppladdning** (har aldrig körts i Xcode):
+  widgeten på hemskärmen och låsskärmen och att ett tryck på den öppnar
+  hållplatsen, störningsknappen, uppdragen, knappen till expressbussarna vid
+  Korsvägen, VoiceOver på kartan, och att favoriter från den gamla versionen är
+  kvar efter uppdateringen.
+* **I App Store Connect:** skapa version 1.3, klistra in Nyheter, Beskrivning och
+  Notes på svenska och engelska, välj bygge 6, byt bilder och skicka in.
