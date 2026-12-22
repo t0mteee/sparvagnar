@@ -118,6 +118,8 @@ final class AppModell {
             storningar = []
             storningId = ""
             visadStorning = nil
+            avslutaUppdrag()
+            firande = nil
             dag = nil
             karta = nil
             synliga = []
@@ -207,6 +209,11 @@ final class AppModell {
     var fart: Double = 1
     var spelfart: Double = 1
 
+    // Uppdraget man har, och firandet när man har klarat det (Uppdrag.swift).
+    var uppdrag: Uppdrag?
+    var firande: Firande?
+    @ObservationIgnored var nastaUppdrag: Task<Void, Never>?
+
     // Trafikstörningarna (Storning.swift), och den lista över dem som är öppen.
     var storningar: [Storning] = []
     var visadStorning: StorningsVal?
@@ -245,7 +252,10 @@ final class AppModell {
         }
         favoriter = UserDefaults.standard.stringArray(forKey: "favoriter-\(omrade)") ?? []
         Ljud.pa = ljud
-        filter.andrat = { [weak self] in self?.delaFavoriter() }
+        filter.andrat = { [weak self] in
+            self?.delaFavoriter()
+            self?.kollaUppdrag()
+        }
     }
 
     /// Senast kända områdeslista från servern, så att meny och områdesnamn inte
@@ -975,9 +985,9 @@ final class AppModell {
             let d = avstand(f, till: p)
             if d < bd { bd = d; bast = f }
         }
-        if let b = bast, bd < 16 { valt = .vagn(b.id); haptik += 1; ovanKortet(p); return true }
+        if let b = bast, bd < 16 { valjVagn(b.id, vid: p); return true }
         if let namn = namnVid(p) { valt = .hallplats(namn); haptik += 1; ovanKortet(p); return true }
-        if let b = bast { valt = .vagn(b.id); haptik += 1; ovanKortet(p); return true }
+        if let b = bast { valjVagn(b.id, vid: p); return true }
         if let dag {
             var namn: String?, bd2 = max(22, 9 * vy.k)
             for s in dag.stationer where !s.namn.contains("Vändslinga") && !filter.gomd(hallplats: s.namn, i: dag) {
@@ -988,6 +998,13 @@ final class AppModell {
         }
         valt = nil
         return false
+    }
+
+    private func valjVagn(_ id: String, vid p: CGPoint) {
+        valt = .vagn(id)
+        haptik += 1
+        ovanKortet(p)
+        provaUppdrag(id, vid: p)
     }
 
     /// Hur långt från punkten p på skärmen fordonet är. Inzoomat ritas det som ett

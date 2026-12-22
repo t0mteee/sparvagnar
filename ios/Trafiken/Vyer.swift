@@ -36,7 +36,10 @@ struct Huvudvy: View {
             VStack(spacing: 8) {
                 if !utanTopp {
                     HStack(alignment: .top) {
-                        ToppPanel()
+                        VStack(alignment: .leading, spacing: 8) {
+                            ToppPanel()
+                            if let u = app.uppdrag { UppdragsKort(uppdrag: u).transition(.opacity) }
+                        }
                         Spacer(minLength: 8)
                         Knappar()
                     }
@@ -94,9 +97,11 @@ struct Huvudvy: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { yta = $0 }
+            FirandeVy().ignoresSafeArea()
         }
         .animation(.snappy(duration: 0.3), value: app.valt)
         .animation(.snappy(duration: 0.3), value: utanTopp)
+        .animation(.snappy(duration: 0.3), value: app.uppdrag)
         .preferredColorScheme(app.temaVal.colorScheme)
         .sensoryFeedback(.selection, trigger: app.haptik)
         .sheet(item: Binding(get: { app.visadStorning }, set: { app.visadStorning = $0 })) { StorningsLista(val: $0).environment(app) }
@@ -199,6 +204,7 @@ private struct Knappar: View {
             }
             knapp("location.fill", "Min position") { app.hittaMig() }
             FilterKnapp()
+            UppdragsKnapp()
             knapp("gearshape", "Inställningar") { installningar = true }
         }
         .sheet(isPresented: $installningar) { Installningar().environment(app) }

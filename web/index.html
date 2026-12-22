@@ -1127,8 +1127,10 @@ a { color: var(--signal); }
     const el = $("fakta");
     el.className = "fakta uppdrag" + (hittad ? " hittad" : "");
     if (hittad) { el.innerHTML = `<span class="etikett">Hittad!</span>${bricka(hittad.linje, true)} mot ${esc(hittad.mot)}. Bra jobbat!`; return; }
+    // Tåg och båtar med namn i stället för nummer: "Hitta Hönöfärjan", inte "på linje Hönöfärjan".
+    const ett = ordLinje(uppdrag.linje)[0], nummer = uppdrag.linje.length < 3 || /\d/.test(uppdrag.linje);
     el.innerHTML = uppdrag.typ === "linje"
-      ? `<span class="etikett">Uppdrag</span>Hitta ${ordLinje(uppdrag.linje)[0]} på linje ${bricka(linjeFor(uppdrag.linje), true)} och tryck på den.`
+      ? `<span class="etikett">Uppdrag</span>Hitta ${nummer ? `${ett} på linje ` : ett.startsWith("ett") ? `${ett} med skylten ` : ""}${bricka(linjeFor(uppdrag.linje), true)} och tryck på ${ett.startsWith("ett") ? "det" : "den"}.`
       : `<span class="etikett">Uppdrag</span>Hitta ${uppdrag.linje ? ordLinje(uppdrag.linje)[0] : ORDEN.en} som är på väg till <b>${esc(uppdrag.namn)}</b>.`;
   }
   function provaUppdrag(id, sx, sy) {

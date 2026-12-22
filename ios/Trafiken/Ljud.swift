@@ -8,13 +8,19 @@ enum Ljud {
     private static let takt = 44100.0
     private static var spelare: AVAudioPlayer?
     private static let klocka = wav(ding(antal: 2))
+    private static let fanfar = wav(ding(antal: 3))
     private static let tuta = wav(tut(antal: 2))
     static var pa = true
 
-    static func signal(sparvagn: Bool) {
+    static func signal(sparvagn: Bool) { spela(sparvagn ? klocka : tuta) }
+
+    /// Tre ringningar när man har klarat ett uppdrag.
+    static func fira() { spela(fanfar) }
+
+    private static func spela(_ ljud: Data) {
         guard pa else { return }
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
-        spelare = try? AVAudioPlayer(data: sparvagn ? klocka : tuta)
+        spelare = try? AVAudioPlayer(data: ljud)
         spelare?.play()
     }
 

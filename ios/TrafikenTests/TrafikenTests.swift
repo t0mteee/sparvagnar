@@ -200,6 +200,67 @@ final class TrafikenTests: XCTestCase {
         XCTAssertNil(ResLinje.vag(try fard("sparvagn"), "A", "B", dag: karta))
     }
 
+    // MARK: Uppdragen
+
+    private func stad() throws -> Dag {
+        let data = Data("""
+        {"dag":"2026-12-22","storlek":[100,100],
+         "linjer":[{"namn":"5","farg":"#992233","text":"#ffffff"},{"namn":"Öresund","farg":"#0066aa","text":"#ffffff","typ":"tag"}],
+         "namn":["A","B"],"stationer":[[0,0,0],[1,40,40]],"hopp":[[0,0,40,40]],
+         "turer":[[0,1,10000,[0],[0,1],[0,0,600,0]],[1,0,10000,[0],[0,1],[0,0,600,0]]]}
+        """.utf8)
+        return Dag(try JSONDecoder().decode(DagJSON.self, from: data), omrade: "molndal")
+    }
+
+    @MainActor func testUppdragenGarAttKlara() throws {
+        let app = AppModell()
+        app.dag = try stad()
+        app.storlek = CGSize(width: 390, height: 800)
+        app.stall(10300, fart: 0)
+        app.vaxlaUppdrag()
+        for _ in 0..<40 {
+            let u = try XCTUnwrap(app.uppdrag)
+            let ratt = u.linje == "5" ? "t0" : "t1", fel = u.linje == "5" ? "t1" : "t0"
+            app.provaUppdrag(fel, vid: .zero)
+            XCTAssertNil(app.uppdrag?.hittad)
+            app.provaUppdrag(ratt, vid: .zero)
+            XCTAssertEqual(app.uppdrag?.hittad, Uppdrag.Hittad(linje: u.linje, mot: u.linje == "5" ? "B" : "A"))
+            XCTAssertNotNil(app.firande)
+            app.nyttUppdrag()
+            XCTAssertNotEqual(app.uppdrag?.linje, u.linje)      // inte samma två gånger i rad
+        }
+        app.vaxlaUppdrag()
+        XCTAssertNil(app.uppdrag)
+    }
+
+    @MainActor func testUppdragUtanVagnarOchMedGomdLinje() throws {
+        let app = AppModell()
+        app.dag = try stad()
+        app.stall(50000, fart: 0)
+        app.vaxlaUppdrag()
+        XCTAssertNil(app.uppdrag)
+        XCTAssertEqual(app.platsMeddelande, "Inga spårvagnar eller tåg är ute just nu. Prova igen lite senare.")
+        app.stall(10300, fart: 0)
+        app.vaxlaUppdrag()
+        let forsta = try XCTUnwrap(app.uppdrag), dag = try XCTUnwrap(app.dag)
+        app.filter.vaxla(try XCTUnwrap(dag.linje(forsta.linje)))
+        XCTAssertNotNil(app.uppdrag)
+        XCTAssertNotEqual(app.uppdrag?.linje, forsta.linje)
+        app.filter.visaAlla()
+        app.omrade = app.omrade == "boras" ? "lerum" : "boras"
+        XCTAssertNil(app.uppdrag)
+    }
+
+    func testUppdragetsText() {
+        func text(_ linje: String, _ typ: Fordonstyp, _ mot: String? = nil) -> String { Uppdrag(linje: linje, typ: typ, mot: mot).text }
+        XCTAssertEqual(text("5", .sparvagn), "Hitta en spårvagn på linje **5** och tryck på den.")
+        XCTAssertEqual(text("X", .sparvagn), "Hitta en spårvagn på linje **X** och tryck på den.")
+        XCTAssertEqual(text("82", .tag), "Hitta ett tåg på linje **82** och tryck på det.")
+        XCTAssertEqual(text("Tåg", .tag), "Hitta ett **tåg** och tryck på det.")
+        XCTAssertEqual(text("Öresund", .tag, "Malmö"), "Hitta ett Öresundståg som är på väg till **Malmö**.")
+        XCTAssertEqual(text("Hönöfärjan", .bat), "Hitta **Hönöfärjan** och tryck på den.")
+    }
+
     // MARK: Widgeten
 
     func testFavoriternaTillWidgetenBehallerOrdningen() {

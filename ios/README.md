@@ -52,6 +52,7 @@ Kör enhetstesterna med Product → Test i schemat Trafiken på en iPhone-simula
 - `Tema.swift`: dag och natt, samt linjeskylten.
 - `Resa.swift`: reseplaneringen med snabblista för favoritresmål, senaste platser, senare avgångar, resedetaljer och resan ritad på kartan.
 - `Filter.swift`: vilka slags fordon och linjer som syns, samt områdesmenyn (inkl. "Där jag är").
+- `Uppdrag.swift`: uppdragen (flaggan uppe till höger), samma som på sidan: hitta en vagn på en viss linje eller på väg till ett visst ställe. Konfetti, tre ringningar och ett nytt uppdrag när man har hittat rätt.
 - `Storning.swift`: trafikstörningarna (`/api/storningar`, hämtas bara när `/api/live` säger att de är nya): knappen med antalet, listan, trianglarna på kartan och raderna på tavlan och vagnens kort.
 - `Ljud.swift`: spårvagnsklockan och tutan när man åker med (av/på i Inställningar).
 - `Start.swift`: inställningarna (Automatiskt/Dag/Natt-tema, ljud, kartreglage och Om Vagnkollen).
