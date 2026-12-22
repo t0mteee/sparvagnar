@@ -115,6 +115,9 @@ final class AppModell {
             live = [:]
             liveHamtad = nil
             liveFel = nil
+            storningar = []
+            storningId = ""
+            visadStorning = nil
             dag = nil
             karta = nil
             synliga = []
@@ -203,6 +206,11 @@ final class AppModell {
     var ankare = Date()
     var fart: Double = 1
     var spelfart: Double = 1
+
+    // Trafikstörningarna (Storning.swift), och den lista över dem som är öppen.
+    var storningar: [Storning] = []
+    var visadStorning: StorningsVal?
+    @ObservationIgnored private var storningId = ""
 
     // Realtiden
     var liveFel: String?
@@ -433,6 +441,7 @@ final class AppModell {
             let j = try await Server.hamta(LiveJSON.self, "api/live", omrade: omr)
             guard !Task.isCancelled, omr == omrade, self.dag === dag else { return }
             liveFel = j.fel == nil ? nil : "Västtrafik svarar inte just nu."
+            if let ny = j.storningar, ny != storningId { Task { await hamtaStorningar(ny, omr) } }
             // Vid första anropet efter vila kan servern svara med gamla positioner.
             let farska = (j.tid ?? 0) > 0 && (j.alder ?? 0) < 30
             // Turindex får aldrig användas med en annan lista med turer: en annan
@@ -464,6 +473,15 @@ final class AppModell {
             liveFel = "Får ingen kontakt just nu."
             if !harLive { behallVagnen() }
         }
+    }
+
+    /// Går det inte att hämta försöker nästa svar från /api/live igen.
+    private func hamtaStorningar(_ ny: String, _ omr: String) async {
+        let svar = ny.isEmpty ? StorningSvar(id: "", lista: [])
+            : try? await Server.hamta(StorningSvar.self, "api/storningar", omrade: omr)
+        guard let svar, omr == omrade else { return }
+        storningId = svar.id
+        if storningar != svar.lista { storningar = svar.lista }
     }
 
     /// Pausar uppdatering i bakgrunden och hämtar nytt läge direkt när man kommer tillbaka.
@@ -935,6 +953,11 @@ final class AppModell {
     /// något träffades.
     @discardableResult
     func tryck(_ p: CGPoint) -> Bool {
+        // Triangeln vid en störning hör till hållplatsen, även när en vagn står där.
+        for m in storningsmarken {
+            let q = marke(m.station.p, vy: vy).mitt
+            if hypot(q.x - p.x, q.y - p.y) < 15 { valt = .hallplats(m.station.namn); haptik += 1; ovanKortet(p); return true }
+        }
         var bast: Fordon?, bd = 26.0
         for f in synliga {
             let d = avstand(f, till: p)

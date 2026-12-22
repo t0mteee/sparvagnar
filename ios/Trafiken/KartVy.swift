@@ -155,7 +155,7 @@ private struct Fordonslager: View {
 
     var body: some View {
         let vy = app.vy, tema = app.tema, natt = app.natt, markerad = app.markerad
-        let valt = app.valt, minPosition = app.minPosition
+        let valt = app.valt, minPosition = app.minPosition, marken = app.storningsmarken
         let doldAvKort = app.storlek.width < 700 && app.kortStort && valt != nil
         let pausad = !app.aktiv || doldAvKort || (!app.foljer && app.fart == 0)
         // I vanlig fart räcker trettio bilder i sekunden. Det sparar batteri.
@@ -220,6 +220,22 @@ private struct Fordonslager: View {
                         c.stroke(Path(ellipseIn: CGRect(x: s.x - rr, y: s.y - rr, width: 2 * rr, height: 2 * rr)),
                                  with: .color(tema.signal), lineWidth: 3)
                     }
+                }
+
+                // En gul triangel snett ovanför hållplatser med en störning.
+                for m in marken {
+                    let (q, h) = app.marke(m.station.p, vy: vy)
+                    let triangel = Path {
+                        $0.move(to: CGPoint(x: q.x, y: q.y - h))
+                        $0.addLine(to: CGPoint(x: q.x + h, y: q.y + h * 0.75))
+                        $0.addLine(to: CGPoint(x: q.x - h, y: q.y + h * 0.75))
+                        $0.closeSubpath()
+                    }
+                    let mork = Color(hex: "#14212c")
+                    c.stroke(triangel, with: .color(m.stor ? Color(hex: "#8f1d12") : mork), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                    c.fill(triangel, with: .color(Color(hex: "#ffb547")))
+                    c.fill(Path(CGRect(x: q.x - h * 0.1, y: q.y - h * 0.4, width: h * 0.2, height: h * 0.62)), with: .color(mork))
+                    c.fill(Path(CGRect(x: q.x - h * 0.1, y: q.y + h * 0.36, width: h * 0.2, height: h * 0.2)), with: .color(mork))
                 }
 
                 // Du är här: en pulserande ring vid hållplatsen närmast dig.

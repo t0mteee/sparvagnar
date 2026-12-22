@@ -74,6 +74,8 @@ struct Huvudvy: View {
                 if app.valt == nil || stor {
                     if app.valt == nil {
                         if let linje = app.markerad {
+                            Varningar(lista: app.aktuellaStorningar.filter { $0.stor && $0.linjer.contains(linje) })
+                                .frame(maxWidth: 430)
                             Button { app.markerad = nil } label: {
                                 Label("Linje \(linje)", systemImage: "xmark.circle.fill")
                                     .font(.subheadline.bold()).padding(.horizontal, 16).frame(minHeight: 44)
@@ -97,6 +99,7 @@ struct Huvudvy: View {
         .animation(.snappy(duration: 0.3), value: utanTopp)
         .preferredColorScheme(app.temaVal.colorScheme)
         .sensoryFeedback(.selection, trigger: app.haptik)
+        .sheet(item: Binding(get: { app.visadStorning }, set: { app.visadStorning = $0 })) { StorningsLista(val: $0).environment(app) }
         .onAppear { app.systemNatt = systemSchema == .dark; omdome.registreraDag() }
         .modifier(Betygsfraga(omdome: omdome))
         .onChange(of: systemSchema) { _, ny in app.systemNatt = ny == .dark }
@@ -160,6 +163,7 @@ private struct ToppPanel: View {
                     }
                 }
             }
+            StorningsKnapp()
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
@@ -287,6 +291,7 @@ private struct Docka: View {
                 }
             } }
             if app.visaLinjer, let dag = app.dag {
+                let storda = app.stordaLinjer
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 5) {
                         ForEach(dag.linjer.filter(app.filter.syns), id: \.namn) { l in
@@ -297,7 +302,14 @@ private struct Docka: View {
                                         RoundedRectangle(cornerRadius: 6).strokeBorder(tema.signal, lineWidth: 3).padding(-3)
                                     }
                                 }
-                                .accessibilityLabel("Linje \(l.namn)")
+                                .overlay(alignment: .topTrailing) {
+                                    if storda.contains(l.namn) {
+                                        Circle().fill(Color(hex: "#ffb547"))
+                                            .overlay(Circle().strokeBorder(Color(hex: "#14212c"), lineWidth: 1.5))
+                                            .frame(width: 10, height: 10).offset(x: 2, y: -2)
+                                    }
+                                }
+                                .accessibilityLabel("Linje \(l.namn)\(storda.contains(l.namn) ? ", störning" : "")")
                         }
                         let vilande = dag.vilande.filter(app.filter.syns)
                         if !vilande.isEmpty {
@@ -695,6 +707,7 @@ private struct VagnKort: View {
                         AkMedKnapp(id: id, typ: typ ?? .sparvagn)
                     }
                 }
+                Varningar(lista: app.storningar(for: vi, t: t))
                 if let tur = vi.tur {
                     if let nastaOmrade = vidareOmraden.first {
                         Button {
@@ -911,6 +924,7 @@ private struct Tavla: View {
             .accessibilityLabel(fav ? "Ta bort favorit" : "Spara som favorit")
         }
         ResKnappar(namn: namn)
+        Varningar(lista: app.storningar(vid: namn))
         if lista.isEmpty {
             Text(app.dag?.tysta.contains(namn) == true
                  ? "Inga \(app.dag?.ord.flera ?? "vagnar") stannar här idag. Därför är hållplatsen grå på kartan."

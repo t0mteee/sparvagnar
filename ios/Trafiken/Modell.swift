@@ -71,6 +71,8 @@ struct LiveJSON: Decodable {
     /// Listan positionernas turer hör till, och den lista servern har nu (DagJSON.id).
     let dagid: String?
     let aktuell: String?
+    /// En summa av störningarna. Ändras den hämtas /api/storningar (Storning.swift).
+    let storningar: String?
 }
 
 struct VagnJSON: Decodable {

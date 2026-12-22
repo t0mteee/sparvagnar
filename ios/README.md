@@ -3,7 +3,7 @@
 En riktig app för kartan, skriven i Swift och SwiftUI (iOS 17 och senare).
 Den ritar linjekartan och vagnarna själv och hämtar allt från samma server som
 sidan (`server/`): `/api/dag`, `/api/live`, `/api/karta` (cachade lokalt med
-`ETag`), `/api/hitta`, samt `/api/platser` och `/api/resa` för reseplaneringen.
+`ETag`), `/api/hitta`, `/api/storningar`, samt `/api/platser` och `/api/resa` för reseplaneringen.
 Nycklarna till Västtrafik och Trafiklab stannar på servern.
 
 ## Bygga
@@ -42,6 +42,7 @@ Kör enhetstesterna med Product → Test i schemat Trafiken på en iPhone-simula
 - `Tema.swift`: dag och natt, samt linjeskylten.
 - `Resa.swift`: reseplaneringen med snabblista för favoritresmål, senaste platser, senare avgångar, resedetaljer och resan ritad på kartan.
 - `Filter.swift`: vilka slags fordon och linjer som syns, samt områdesmenyn (inkl. "Där jag är").
+- `Storning.swift`: trafikstörningarna (`/api/storningar`, hämtas bara när `/api/live` säger att de är nya): knappen med antalet, listan, trianglarna på kartan och raderna på tavlan och vagnens kort.
 - `Ljud.swift`: spårvagnsklockan och tutan när man åker med (av/på i Inställningar).
 - `Start.swift`: inställningarna (Automatiskt/Dag/Natt-tema, ljud, kartreglage och Om Vagnkollen).
 - `Telemetri.swift`: anonym användningsstatistik via TelemetryDeck (EU, ingen spårning), bara om `TELEMETRYDECK_APP_ID` står i `Lokal.xcconfig`.

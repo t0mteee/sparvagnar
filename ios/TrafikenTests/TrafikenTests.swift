@@ -127,6 +127,54 @@ final class TrafikenTests: XCTestCase {
         XCTAssertFalse(app.harLive)
     }
 
+    private func storning(_ id: String, allvar: String = "vanlig", linjer: String = "", hpl: String = "", karta: String? = nil) throws -> Storning {
+        let lista = { (s: String) in "[" + s.split(separator: ",").map { "\"\($0)\"" }.joined(separator: ",") + "]" }
+        return try JSONDecoder().decode(Storning.self, from: Data("""
+        {"id":"\(id)","allvar":"\(allvar)","rubrik":"R\(id)","text":"","fran":1,"till":null,
+         "linjer":\(lista(linjer)),"hpl":\(lista(hpl)),"karta":\(lista(karta ?? hpl))}
+        """.utf8))
+    }
+
+    @MainActor func testStorningarVidHallplatsOchVagn() throws {
+        let app = AppModell()
+        app.dag = try dag()
+        app.storningar = [try storning("hela", allvar: "stor", linjer: "5"), try storning("start", linjer: "5", hpl: "Brunnsparken"),
+                          try storning("slut", linjer: "5", hpl: "Korsvägen"), try storning("hiss", hpl: "Korsvägen"), try storning("annan", linjer: "9", hpl: "Korsvägen")]
+        XCTAssertEqual(app.storningar(vid: "Brunnsparken").map(\.id), ["hela", "start"])
+        XCTAssertEqual(app.storningar(vid: "Korsvägen").map(\.id), ["hela", "slut", "hiss", "annan"])
+        // Vagnen har lämnat Brunnsparken: det som gäller där är inte längre viktigt för den.
+        let vi = try XCTUnwrap(app.vagnInfo("t0"))
+        XCTAssertEqual(app.storningar(for: vi, t: 9990).map(\.id), ["hela", "start", "slut"])
+        XCTAssertEqual(app.storningar(for: vi, t: 10200).map(\.id), ["hela", "slut"])
+        XCTAssertEqual(app.stordaLinjer, ["5"])
+        // Spolar man gäller listan inte längre det man ser.
+        app.stall(10000, fart: 1)
+        XCTAssertTrue(app.aktuellaStorningar.isEmpty)
+        XCTAssertTrue(app.storningsmarken.isEmpty)
+    }
+
+    @MainActor func testTryckPaTriangelnOppnarHallplatsen() throws {
+        let app = AppModell()
+        app.dag = try dag()
+        app.storlek = CGSize(width: 390, height: 800)
+        app.vy = Vy(x: 0, y: 0, k: 5)
+        app.storningar = [try storning("slut", linjer: "5", hpl: "Korsvägen")]
+        let m = try XCTUnwrap(app.storningsmarken.first)
+        XCTAssertEqual(m.station.namn, "Korsvägen")
+        app.synliga = [Fordon(id: "t0", linje: 0, xy: m.station.p, sen: 0, tur: nil, lage: nil, los: false)]
+        XCTAssertTrue(app.tryck(app.marke(m.station.p, vy: app.vy).mitt))
+        XCTAssertEqual(app.valt, .hallplats("Korsvägen"))
+        XCTAssertTrue(app.tryck(CGPoint(x: 200, y: 200)))
+        XCTAssertEqual(app.valt, .vagn("t0"))
+    }
+
+    @MainActor func testNarStorningenSlutar() {
+        let nu = Date(timeIntervalSince1970: 1_797_930_000)      // 22 december 2026, 10:00 i Sverige
+        XCTAssertEqual(AppModell.slutText(nil, nu: nu), "Tills vidare")
+        XCTAssertEqual(AppModell.slutText(1_797_930_000 + 8 * 3600, nu: nu), "Till klockan 18:00")
+        XCTAssertEqual(AppModell.slutText(1_797_930_000 + 15 * 3600, nu: nu), "Till 23 december")
+    }
+
     func testResansKlockaArSvenskOchHar24Timmar() {
         XCTAssertEqual(ResTid.klocka("2026-12-22T22:05:00+01:00"), "22:05")
         XCTAssertEqual(ResTid.klocka("2026-07-01T20:05:00Z"), "22:05")
