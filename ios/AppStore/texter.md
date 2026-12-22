@@ -277,28 +277,17 @@ Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate l
   4. Dina favoriter direkt på kartan — favoritpanelen.
   5. Planera din resa — reseförslag och snabblista.
   6. En sökning för alla kartor — linje 5.
-* **Skärmbilder 1.3 (att göra)**
-  Bilderna från 1.1 får vara kvar, men de saknar flaggan i knappraden och visar
-  inget av det nya. Ta om dem i simulatorn och lägg till två:
-  1. Var är min spårvagn?
-  2. När går nästa vagn?
-  3. Nästa avgång på hemskärmen *(ny: widgeten)*
-  4. Följ expressbussarna *(ny: kartan med expressbussar)*
-  5. Vilken väg tar jag?
-  6. Dina favoriter direkt på kartan
-  7. Planera din resa
-  8. En sökning för alla kartor
+* **Skärmbilder 1.3 (klara och uppladdade)**
+  Under `Skarmdumpar-1.3/` finns mapparna `iphone/` (`1206 × 2622`), `iphone-stor/` (`1320 × 2868`) och `ipad/` (`2064 × 2752`), samt förhandsvisning i `Vagnkollen-1.3.html` och zip-paket i `Vagnkollen-1.3-skarmdumpar.zip`. Uppladdade i nummerordning 1–8:
+  1. Var är min spårvagn? — följ en spårvagn live i nattläge.
+  2. Tåg i hela Västra Götaland — nya regionala tågkartan med live-tåg och störningar.
+  3. Följ alla expressbussar — nya expressbusskartan (`X1`–`X90`, `FLYG`).
+  4. Nästa avgång på hemskärmen — låsskärms- och hemskärmswidgets med live-tider.
+  5. När går nästa vagn? — avgångstavlan vid Brunnsparken.
+  6. Dina favoriter direkt på kartan — svepbara favoriter på kartan.
+  7. Planera din resa — vald resa utritad på kartan.
+  8. Hitta vagnen på kartan — nya uppdragsflaggan med aktivt uppdrag.
 
-  Ta dem en vardag på dagen, när det är många fordon ute. `$BID` är appens
-  bundle-id. Startargumenten väljer karta, hållplats och tema:
-
-  ```
-  xcrun simctl status_bar booted override --batteryState charged --batteryLevel 100
-  xcrun simctl launch booted $BID -omrade goteborg-express -oppnaHallplats "Korsvägen" -temaVal dag
-  xcrun simctl io booted screenshot 04-expressbussar.png
-  ```
-
-  Låt klockan vara den riktiga, så att den stämmer med avgångarna i bilden.
   iPhone Duo är en ny storlek som enligt Apple krävs från april 2027 för appar
   byggda med iOS 27.1 SDK eller senare; kontrollera i tabellen ovan.
 * **Bygga och ladda upp 1.3** (på en Mac med Xcode 26 eller senare, inloggad med
