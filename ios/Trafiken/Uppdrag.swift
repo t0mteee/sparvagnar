@@ -18,7 +18,7 @@ struct Uppdrag: Equatable {
         let ett = typ == .tag, slag = linje == "Öresund" ? "Öresundståg" : typ.ordEntal
         if let mot { return "Hitta \(ett ? "ett" : "en") \(slag) som är på väg till **\(mot)**." }
         let slut = "och tryck på \(ett ? "det" : "den")."
-        if linje.count < 3 || linje.contains(where: \.isNumber) { return "Hitta \(ett ? "ett" : "en") \(slag) på linje **\(linje)** \(slut)" }
+        if Linje.numrerad(linje) { return "Hitta \(ett ? "ett" : "en") \(slag) på linje **\(linje)** \(slut)" }
         // Tåg och båtar med namn i stället för nummer.
         return ett ? "Hitta ett **\(slag)** \(slut)" : "Hitta **\(linje)** \(slut)"
     }
@@ -130,6 +130,7 @@ struct UppdragsKort: View {
 
     var body: some View {
         let tema = app.tema, klart = uppdrag.hittad
+        let text = uppdrag.text.replacingOccurrences(of: "**", with: "")
         Button { if klart == nil { withAnimation(.snappy) { app.nyttUppdrag() } } } label: {
             HStack(spacing: 10) {
                 Image(systemName: klart == nil ? "flag.fill" : "star.fill")
@@ -149,7 +150,9 @@ struct UppdragsKort: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: 480)
+        .accessibilityLabel(klart.map { "Hittad! \($0.linje) mot \($0.mot). Bra jobbat!" } ?? text)
         .accessibilityHint(klart == nil ? "Ger ett annat uppdrag" : "")
+        .lasUpp(klart == nil ? "Uppdrag: \(text)" : nil)
     }
 }
 

@@ -14,6 +14,7 @@ struct KartVy: View {
                 StatiskKarta()
                 ResLager()
                 Fordonslager().allowsHitTesting(false)
+                Upplasningslager()
             }
             .contentShape(Rectangle())
             .gesture(drag)

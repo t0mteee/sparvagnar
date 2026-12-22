@@ -261,6 +261,63 @@ final class TrafikenTests: XCTestCase {
         XCTAssertEqual(text("Hönöfärjan", .bat), "Hitta **Hönöfärjan** och tryck på den.")
     }
 
+    // MARK: Uppläsningen
+
+    func testOrdenSomLasesUpp() throws {
+        func linje(_ namn: String, _ typ: Fordonstyp) -> Linje { Linje(namn: namn, farg: .blue, text: .white, typ: typ, ljus: false, mork: false) }
+        XCTAssertEqual(linje("5", .sparvagn).upplast, "Linje 5")
+        XCTAssertEqual(linje("X", .sparvagn).upplast, "Linje X")
+        XCTAssertEqual(linje("Öresund", .tag).upplast, "Öresund")
+        let sen = Avgang(id: "a", tur: 0, linje: linje("5", .sparvagn), mot: "Torp", tid: 1240, sen: 180, live: true)
+        XCTAssertEqual(sen.upplast(1000), "Linje 5 mot Torp, om 4 min, 3 min sen")
+        XCTAssertEqual(sen.upplast(1230), "Linje 5 mot Torp, nu, 3 min sen")
+        let senare = Avgang(id: "b", tur: 0, linje: linje("Tåg", .tag), mot: "Malmö", tid: 52_320, sen: 0, live: false)
+        XCTAssertEqual(senare.upplast(1000), "Tåg mot Malmö, klockan 14:32, enligt tidtabellen")
+    }
+
+    @MainActor func testKartanLasesUpp() throws {
+        let app = AppModell()
+        let dag = try stad()
+        app.dag = dag
+        XCTAssertEqual(app.kartrost(), Kartrost())          // ingen karta än
+        app.karta = Karta(try JSONDecoder().decode(KartaJSON.self, from: Data("""
+        {"storlek":[100,100],"streck":[],"band":[],"prickar":[],"knutar":[],"kapslar":[],
+         "namn":[[["A"],0,0,4,"start",false,"A"],[["B"],40,40,2,"start",false,"B"]]}
+        """.utf8)))
+        app.storlek = CGSize(width: 400, height: 800)
+        app.vy = Vy(x: -10, y: -10, k: 2)
+        app.stall(10300, fart: 0)
+        // Två vagnar mitt på sträckan. Bara A har ett namn som är stort nog att läsa.
+        let rost = app.kartrost()
+        XCTAssertEqual(rost.sammanfattning, "2 spårvagnar och tåg och 1 hållplats syns")
+        XCTAssertEqual(rost.punkter.map(\.text).sorted(), ["Hållplats A", "Spårvagn 5 mot B. Nästa hållplats B", "Öresundståg mot A. Nästa hållplats B"])
+        XCTAssertTrue(rost.punkter.allSatisfy { CGRect(x: 0, y: 0, width: 400, height: 800).contains($0.p) })
+        // Zoomar man in hörs fler hållplatser, och med en linje vald bara dess vagnar.
+        app.vy = Vy(x: -10, y: -10, k: 4)
+        app.markerad = "5"
+        XCTAssertEqual(app.kartrost().punkter.map(\.text).sorted(), ["Hållplats A", "Hållplats B", "Spårvagn 5 mot B. Nästa hållplats B"])
+        // Kortet öppnas som vid ett tryck, och uppdraget går att klara.
+        app.markerad = nil
+        app.uppdrag = Uppdrag(linje: "5", typ: .sparvagn, mot: nil)
+        app.valj(try XCTUnwrap(app.kartrost().punkter.first { $0.valt == .vagn("t0") }))
+        XCTAssertEqual(app.valt, .vagn("t0"))
+        XCTAssertNotNil(app.uppdrag?.hittad)
+        app.valj(try XCTUnwrap(app.kartrost().punkter.first { $0.valt == .hallplats("A") }))
+        XCTAssertEqual(app.valt, .hallplats("A"))
+        // Utanför skärmen finns inget att läsa upp.
+        app.vy = Vy(x: 5000, y: 5000, k: 4)
+        XCTAssertEqual(app.kartrost().punkter, [])
+        XCTAssertEqual(app.kartrost().sammanfattning, "Inga spårvagnar och tåg och inga hållplatser syns")
+    }
+
+    func testResanLasesUpp() throws {
+        let f = try JSONDecoder().decode(ResForslag.self, from: Data("""
+        {"avgang":"2026-12-22T13:35:00Z","avgangPlan":"2026-12-22T13:32:00Z","ankomst":"2026-12-22T13:58:00Z","ankomstPlan":"2026-12-22T13:58:00Z",
+         "minuter":23,"byten":1,"installd":false,"delar":[]}
+        """.utf8))
+        XCTAssertEqual(f.upplast.hasPrefix("14:35 till 14:58, 23 min. 3 min sen."), true, f.upplast)
+    }
+
     // MARK: Widgeten
 
     func testFavoriternaTillWidgetenBehallerOrdningen() {

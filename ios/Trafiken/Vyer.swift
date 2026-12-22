@@ -32,7 +32,10 @@ struct Huvudvy: View {
         // Uppdraget kort på en smal skärm får platsen som panelerna uppe tar.
         let utanTopp = helskarm && !bred
         ZStack(alignment: .top) {
+            // Panelerna och kortet läses upp före allt som finns på kartan.
             KartVy().ignoresSafeArea()
+                .accessibilitySortPriority(-1)
+                .accessibilityHidden(utanTopp)
             VStack(spacing: 8) {
                 if !utanTopp {
                     HStack(alignment: .top) {
@@ -102,6 +105,7 @@ struct Huvudvy: View {
         .animation(.snappy(duration: 0.3), value: app.valt)
         .animation(.snappy(duration: 0.3), value: utanTopp)
         .animation(.snappy(duration: 0.3), value: app.uppdrag)
+        .lasUpp(app.meddelande ?? app.platsMeddelande)
         .preferredColorScheme(app.temaVal.colorScheme)
         .sensoryFeedback(.selection, trigger: app.haptik)
         .sheet(item: Binding(get: { app.visadStorning }, set: { app.visadStorning = $0 })) { StorningsLista(val: $0).environment(app) }
@@ -155,6 +159,8 @@ private struct ToppPanel: View {
                                 .textCase(.uppercase)
                                 .foregroundStyle(app.visarLive ? tema.live : tema.signal)
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(app.antalUte) \(app.antalUte == 1 ? ord.ental : ord.flera) är ute. \(app.visarLive ? "Live" : lage(tl.date))")
                     }
                     if !app.foljer {
                         HStack(spacing: 8) {
@@ -296,6 +302,8 @@ private struct Docka: View {
                     Slider(value: Binding(get: { app.nu() }, set: { app.stall($0, fart: app.foljer ? 1 : app.fart) }),
                            in: 0...86399)
                         .tint(tema.signal)
+                        .accessibilityLabel("Tid på dygnet")
+                        .accessibilityValue(Tid.klocka(app.nu()))
                 }
             } }
             if app.visaLinjer, let dag = app.dag {
@@ -384,8 +392,7 @@ private struct KortPanel: View {
                     .contentShape(Rectangle())
                     .onTapGesture { withAnimation(.snappy) { app.kortStort.toggle() } }
                     .gesture(greppa)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(stort ? "Mindre kort" : "Helskärm")
+                    .accessibilityHidden(true)      // knappen bredvid gör samma sak
                 HStack(spacing: 6) {
                     Spacer()
                     Button { withAnimation(.snappy) { app.kortStort.toggle() } } label: {
@@ -432,6 +439,8 @@ private struct KortPanel: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(tema.rule.opacity(0.6)))
         .shadow(color: .black.opacity(0.16), radius: 12, y: 2)
         .offset(y: max(0, drag))
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { app.valt = nil }
         .onAppear { sattStartHojd() }
         .onChange(of: valt) { sattStartHojd() }
     }
@@ -520,6 +529,7 @@ private struct SokKort: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(tema.muted)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Rensa")
                 }
             }
             .padding(.horizontal, 12)
@@ -688,7 +698,7 @@ private struct VagnKort: View {
             let utanfor = vi.tur.flatMap { app.nastaUtanfor($0, t: t, f: vi.f) }
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 8) {
-                    if let l = vi.linje { Bricka(linje: l, storlek: 19) }
+                    if let l = vi.linje { Bricka(linje: l, storlek: 19).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(vi.mot)
                             .font(.headline.weight(.semibold))
@@ -710,6 +720,11 @@ private struct VagnKort: View {
                         .font(.caption)
                         .lineLimit(1)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel([app.folj == id ? "Du åker med" : nil, app.upplast(vi),
+                                         vi.live ? app.upplastForsening(vi.f) ?? "I tid" : nil,
+                                         vi.tur.map { "Framme \(Tid.klocka($0.slut + vi.f))" }].compactMap { $0 }.joined(separator: ". "))
+                    .kortrubrik(id)
                     Spacer(minLength: 4)
                     if vi.tur != nil {
                         AkMedKnapp(id: id, typ: typ ?? .sparvagn)
@@ -895,6 +910,8 @@ private struct Hallplatslista: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(passerad ? "\(namn), passerad \(Tid.klocka(tid))" : harNu ? "Står vid \(namn), \(tidText)"
+            : "\(i == nasta ? "Nästa hållplats " : "")\(namn), \(Tid.upplast(tid, fran: t))")
     }
 }
 
@@ -913,7 +930,7 @@ private struct Tavla: View {
         let fav = app.arFavorit(namn)
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(namn).font(.title3.weight(.semibold))
+                Text(namn).font(.title3.weight(.semibold)).kortrubrik(namn)
                 Text(app.minPosition == namn ? "Närmast dig" : app.visarLive ? "Avgångar \(tid)" : "Avgångar \(tid) enligt tidtabellen")
                     .font(.footnote)
                     .foregroundStyle(app.minPosition == namn ? Color(red: 0.16, green: 0.52, blue: 1) : tema.muted)
@@ -956,6 +973,8 @@ private struct Tavla: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(a.upplast(t))
+                .accessibilityHint("Visar var den är")
             }
         }
         if let senare {

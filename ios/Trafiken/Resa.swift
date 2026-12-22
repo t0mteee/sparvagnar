@@ -482,7 +482,7 @@ private struct ResSok: View {
         @Bindable var plan = plan
         let tema = app.tema
         VStack(alignment: .leading, spacing: 10) {
-            Text("Vart vill du åka?").font(.title3.weight(.semibold))
+            Text("Vart vill du åka?").font(.title3.weight(.semibold)).kortrubrik("resa")
             HStack(spacing: 8) {
                 VStack(spacing: 6) {
                     falt(.fran, "Från", plan.fran, tema)
@@ -543,10 +543,12 @@ private struct ResSok: View {
     private func falt(_ f: Resplan.Falt, _ etikett: String, _ p: ResPlats?, _ tema: Tema) -> some View {
         HStack(spacing: 8) {
             Text(etikett).font(.footnote.weight(.semibold)).foregroundStyle(tema.muted).frame(width: 34, alignment: .leading)
+                .accessibilityHidden(true)
             if plan.soker == f {
                 TextField(f == .fran ? "Skriv var du är" : "Skriv vart du ska",
                           text: Binding(get: { plan.text }, set: { plan.skriv($0) }))
                     .focused($fokus)
+                    .accessibilityLabel(etikett)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .onSubmit { if let forsta = plan.traffar.first { plan.valj(forsta) } }
@@ -556,6 +558,10 @@ private struct ResSok: View {
                 Text(p?.kort ?? (f == .fran ? "Var är du?" : "Vart ska du?"))
                     .foregroundStyle(p == nil ? tema.muted : tema.text)
                     .lineLimit(1)
+                    .accessibilityLabel("\(etikett) \(p?.kort ?? "inget valt")")
+                    .accessibilityHint("Byter plats")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { sok(f) }
                 Spacer(minLength: 0)
                 if f == .till, let p {
                     let fav = plan.arFavorit(p)
@@ -575,9 +581,11 @@ private struct ResSok: View {
         .background(tema.knapp, in: RoundedRectangle(cornerRadius: 9))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(plan.soker == f ? tema.signal : tema.rule))
         .contentShape(Rectangle())
-        .onTapGesture {
-            if plan.soker != f { plan.soker = f; plan.skriv("") }
-        }
+        .onTapGesture { sok(f) }
+    }
+
+    private func sok(_ f: Resplan.Falt) {
+        if plan.soker != f { plan.soker = f; plan.skriv("") }
     }
 
     @ViewBuilder private func traffar(_ tema: Tema) -> some View {
@@ -700,6 +708,8 @@ private struct ResSok: View {
                         ResLinje.flyg(f, plan: plan, app: app)
                     } label: { ForslagRad(forslag: f) }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(f.upplast)
+                        .accessibilityHint("Visar resan")
                 }
                 HStack(spacing: 16) {
                     Button { plan.schemalaggSok() } label: {
@@ -814,6 +824,8 @@ private struct ResDetalj: View {
             HStack(alignment: .center, spacing: 8) {
                 Text("\(ResTid.klocka(f.avgang)) – \(ResTid.klocka(f.ankomst))")
                     .font(.system(.title2, design: .monospaced).weight(.bold))
+                    .accessibilityLabel(f.upplast)
+                    .kortrubrik(f.id)
                 Text(ResTid.restid(f.minuter)).foregroundStyle(tema.muted)
                 Spacer()
                 if let p = plan.till {

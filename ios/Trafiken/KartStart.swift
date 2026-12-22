@@ -63,6 +63,8 @@ struct KartStart: View {
                                                     .monospacedDigit().bold().fixedSize()
                                                     .foregroundStyle(a.live ? app.tema.live : app.tema.text)
                                             }
+                                            .accessibilityElement(children: .ignore)
+                                            .accessibilityLabel(a.upplast(t))
                                         }
                                     }.font(.subheadline).padding(.bottom, 12).contentShape(Rectangle())
                                 }

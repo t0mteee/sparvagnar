@@ -59,5 +59,6 @@ struct Bricka: View {
                     RoundedRectangle(cornerRadius: 5).strokeBorder(Color(hex: "#7b8a99"), lineWidth: 1)
                 }
             }
+            .accessibilityLabel(linje.upplast)
     }
 }

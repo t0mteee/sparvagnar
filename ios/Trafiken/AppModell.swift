@@ -1000,7 +1000,7 @@ final class AppModell {
         return false
     }
 
-    private func valjVagn(_ id: String, vid p: CGPoint) {
+    func valjVagn(_ id: String, vid p: CGPoint) {
         valt = .vagn(id)
         haptik += 1
         ovanKortet(p)
@@ -1025,7 +1025,7 @@ final class AppModell {
 
     /// På en smal skärm täcker kortet nedre halvan; det man tryckt på där
     /// flyttas upp så att det syns ovanför kortet.
-    private func ovanKortet(_ p: CGPoint) {
+    func ovanKortet(_ p: CGPoint) {
         guard storlek.width < 700, p.y > storlek.height * 0.48 else { return }
         animera(till: Vy(x: vy.x, y: vy.y + (p.y - storlek.height * 0.36) / vy.k, k: vy.k))
     }
