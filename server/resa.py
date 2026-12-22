@@ -206,7 +206,7 @@ class Resor:
         self.takt = {}
         self.lock = threading.Lock()
 
-    def _kolla_takt(self, ip):
+    def kolla_takt(self, ip):
         if not ip:
             return
         nu = time.time()
@@ -220,23 +220,17 @@ class Resor:
             if len(self.takt) > 500:
                 self.takt = {k: v for k, v in self.takt.items() if v and nu - v[-1] < 60}
 
-    def _hamta(self, vag, params, slag, ip=""):
+    def fraga(self, vag, params):
+        """Ett anrop till Planera Resa v4, utan cache."""
         if not self.vt:
             raise Fel(503, "Reseplaneringen är inte igång på servern.")
         q = urllib.parse.urlencode(params, doseq=True)
-        nyckel = f"{vag}?{q}"
-        with self.lock:
-            hit = self.cache.get(nyckel)
-            if hit and time.time() - hit[0] < CACHE_S[slag]:
-                return hit[1]
-        self._kolla_takt(ip)
         for forsok in range(2):
             req = urllib.request.Request(f"{API}/pr/v4{vag}?{q}", headers={
                 "Authorization": f"Bearer {self.vt._token()}", "Accept": "application/json"})
             try:
                 with urllib.request.urlopen(req, timeout=20) as r:
-                    svar = json.load(r)
-                break
+                    return json.load(r)
             except urllib.error.HTTPError as e:
                 if e.code == 401 and forsok == 0:
                     self.vt.nollstall_token()
@@ -246,6 +240,16 @@ class Resor:
                 if e.code == 429:
                     raise Fel(503, "Västtrafik har för mycket att göra just nu. Försök igen om en stund.")
                 raise
+
+    def _hamta(self, vag, params, slag, ip=""):
+        nyckel = f"{vag}?{urllib.parse.urlencode(params, doseq=True)}"
+        with self.lock:
+            hit = self.cache.get(nyckel)
+            if hit and time.time() - hit[0] < CACHE_S[slag]:
+                return hit[1]
+        if self.vt:
+            self.kolla_takt(ip)
+        svar = self.fraga(vag, params)
         with self.lock:
             if len(self.cache) > MAX_CACHE:
                 gamla = sorted(self.cache, key=lambda k: self.cache[k][0])[:MAX_CACHE // 2]

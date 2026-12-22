@@ -1,6 +1,6 @@
 # Integritetspolicy för Vagnkollen
 
-Senast ändrad 1 december 2026.
+Senast ändrad 22 december 2026.
 
 Vagnkollen visar kollektivtrafiken i Västsverige på en karta och hjälper
 dig att planera resor. Appen har ingen reklam och ingen spårning mellan appar.
@@ -15,8 +15,11 @@ dig att planera resor. Appen har ingen reklam och ingen spårning mellan appar.
   Appen bygger inte upp någon positionshistorik.
 - **Det du söker på** i reseplaneringen, som hållplatser och tider. Det går
   samma väg, till Västtrafiks reseplanerare.
+- **Hållplatsen i widgeten**, om du lägger en widget på hemskärmen eller
+  låsskärmen. Widgeten frågar appens server efter nästa avgångar därifrån, och
+  servern frågar Västtrafik.
 
-Servern mellanlagrar sökord, platser och resesvar i ett gemensamt arbetsminne
+Servern mellanlagrar sökord, platser, resesvar och avgångar i ett gemensamt arbetsminne
 för att kunna återanvända resultaten och minska antalet anrop till
 Västtrafik. Mellanlagringen kopplas inte till något användarkonto eller
 TelemetryDeck-id. Resultaten kan finnas kvar i minnet tills cachen rensas,
@@ -39,8 +42,9 @@ https://telemetrydeck.com/privacy/.
 
 Dina val, som område, filter, tema, ljud, favorithållplatser, din snabblista
 med favoritresmål, senaste sökta platser, samt en lokal kopia av kartan och
-dagens tidtabell så att appen startar snabbt. Allt stannar på telefonen och
-försvinner om du tar bort appen.
+dagens tidtabell så att appen startar snabbt. Allt utom det som står under
+"Vad appen skickar" stannar på telefonen, och det försvinner om du tar bort
+appen.
 
 ## Vad appen inte gör
 

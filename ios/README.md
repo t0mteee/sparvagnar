@@ -3,7 +3,8 @@
 En riktig app för kartan, skriven i Swift och SwiftUI (iOS 17 och senare).
 Den ritar linjekartan och vagnarna själv och hämtar allt från samma server som
 sidan (`server/`): `/api/dag`, `/api/live`, `/api/karta` (cachade lokalt med
-`ETag`), `/api/hitta`, `/api/storningar`, samt `/api/platser` och `/api/resa` för reseplaneringen.
+`ETag`), `/api/hitta`, `/api/storningar`, `/api/avgangar` (widgeten), samt `/api/platser` och
+`/api/resa` för reseplaneringen.
 Nycklarna till Västtrafik och Trafiklab stannar på servern.
 
 ## Bygga
@@ -23,6 +24,12 @@ open Trafiken.xcodeproj
 bundle-id, utvecklarteam och eventuellt `TELEMETRYDECK_APP_ID`. Utan den pratar
 appen med en server på `localhost:8125`.
 
+Appen och widgeten delar favoriterna genom en appgrupp, `group.` följt av
+bundle-id:t (`Konfig/AppGrupp.entitlements`). Xcode skapar den åt
+utvecklarteamet första gången man bygger, om *Automatically manage signing* är
+på. Med `xcodebuild` behövs `-allowProvisioningUpdates` den gången. Versionen
+står på ett ställe i `project.yml`, för båda måste ha samma.
+
 Kör `python3 bygg_sokindex.py` när filerna i `layout/` har ändrats. Det
 genererar `Trafiken/Sokindex.json` med hållplatser och linjer på de övriga
 kartorna. Den aktiva kartan söker alltid i den laddade tidtabellen.
@@ -32,6 +39,9 @@ Kör enhetstesterna med Product → Test i schemat Trafiken på en iPhone-simula
 ## Filerna
 
 - `Modell.swift`: serverns JSON (inkl. `omradeRutor` och `/api/hitta`) och dagens tidtabell.
+- `Delat/Delat.swift`: det som appen och widgeten har gemensamt: serverns adress, favoriterna, avgångarna i widgeten och när den ritas om.
+- `Widget/AvgangsWidget.swift`: widgeten med nästa avgångar, på hemskärmen (liten och mellan) och låsskärmen. Man väljer favorit genom att hålla på den. Den hämtar ungefär var 25:e minut, räknar ned däremellan, och har en knapp för att uppdatera direkt.
+- `Widgetdelning.swift`: lämnar favoriterna och filtret till widgeten när de ändras.
 - `Server.swift`: nätverksanrop, lokal `ETag`-diskcache för karta/tidtabell och vänliga svenska feltexter.
 - `Lage.swift`: var en tur är vid en viss tid, samma räkning som sidan.
 - `AppModell.swift`: område, klocka, realtid (ett missat svar gör inget, och den valda vagnen behålls när man spolar eller realtiden tystnar), kartutsnitt med begränsad panorering och glidtröghet, val, favoriter, Åk med (inkl. automatisk överlämning över kartgränser) och snabb platsmatchning.

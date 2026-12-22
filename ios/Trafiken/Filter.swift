@@ -7,6 +7,8 @@ final class Filter {
     private(set) var typer = Set<Fordonstyp>()
     private(set) var linjer = Set<String>()
     @ObservationIgnored private var omrade = ""
+    /// Anropas när man har ändrat något.
+    @ObservationIgnored var andrat: (() -> Void)?
 
     var nagot: Bool { !typer.isEmpty || !linjer.isEmpty }
 
@@ -20,6 +22,7 @@ final class Filter {
 
     private func spara() {
         UserDefaults.standard.set(["typer": typer.map(\.rawValue), "linjer": Array(linjer)], forKey: "filter-\(omrade)")
+        andrat?()
     }
 
     func syns(_ l: Linje) -> Bool { !typer.contains(l.typ) && !linjer.contains(l.namn) }

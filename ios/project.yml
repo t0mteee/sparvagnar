@@ -13,6 +13,11 @@ options:
 configFiles:
   Debug: Konfig/Bas.xcconfig
   Release: Konfig/Bas.xcconfig
+# Appen och widgeten måste ha samma version.
+settings:
+  base:
+    MARKETING_VERSION: "1.2.1"
+    CURRENT_PROJECT_VERSION: "5"
 packages:
   TelemetryDeck:
     url: https://github.com/TelemetryDeck/SwiftSDK
@@ -23,8 +28,10 @@ targets:
     platform: iOS
     sources:
       - path: Trafiken
+      - path: Delat
     dependencies:
       - package: TelemetryDeck
+      - target: TrafikenWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(TRAFIKEN_BUNDLE_ID)
@@ -35,12 +42,31 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Vagnkollen använder din plats när du trycker på platsknappen eller planerar en resa från där du är, för att hitta närmaste hållplats.
-        MARKETING_VERSION: "1.2.1"
-        CURRENT_PROJECT_VERSION: "5"
+        CODE_SIGN_ENTITLEMENTS: Konfig/AppGrupp.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
+  # Widgeten med nästa avgång. Favoriterna får den från appen genom en appgrupp,
+  # som Xcode skapar åt utvecklarteamet första gången man bygger.
+  TrafikenWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Delat
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(TRAFIKEN_BUNDLE_ID).widget
+        INFOPLIST_FILE: Konfig/Widget-Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Vagnkollen
+        CODE_SIGN_ENTITLEMENTS: Konfig/AppGrupp.entitlements
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
   TrafikenTests:
     type: bundle.unit-test
     platform: iOS

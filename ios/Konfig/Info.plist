@@ -6,6 +6,8 @@
 	<string>$(SERVER_SCHEME)</string>
 	<key>ServerAdress</key>
 	<string>$(SERVER_HOST)</string>
+	<key>AppGrupp</key>
+	<string>group.$(TRAFIKEN_BUNDLE_ID)</string>
 	<key>TelemetryDeckAppID</key>
 	<string>$(TELEMETRYDECK_APP_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

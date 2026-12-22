@@ -95,7 +95,7 @@ Servern (`server/`) är Python med bara standardbiblioteket:
   tid. Skillnaden blir vagnens försening.
 - `server.py` serverar sidan (`web/index.html`), områdets karta och
   API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta`,
-  `/api/storningar` och `/api/status`. Sidan, kartan och `/api/dag` skickar `ETag`, så att de bara
+  `/api/storningar`, `/api/avgangar` och `/api/status`. Sidan, kartan och `/api/dag` skickar `ETag`, så att de bara
   hämtas om när de har ändrats, och realtiden hämtas parallellt per aktivt
   område. Realtiden pekar ut turerna med deras nummer i dagens lista. Därför
   har listan ett `id`, och `/api/live` säger vilken lista positionerna hör
@@ -109,6 +109,10 @@ Servern (`server/`) är Python med bara standardbiblioteket:
 - `resa.py` planerar resor med Västtrafiks Planera Resa v4 (med cache och
   taktbegränsning per IP), se nedan.
 - `storning.py` hämtar trafikstörningarna, se nedan.
+- `avgangar.py` svarar på nästa avgångar från en hållplats, till appens widget.
+  Ett anrop till Planera Resa v4 per hållplats, högst var 45:e sekund. Efter
+  det sista Västtrafik svarar med, och när Västtrafik inte svarar, tar dagens
+  tidtabell vid.
 
 ### Planera en resa
 

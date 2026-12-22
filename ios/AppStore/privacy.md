@@ -1,6 +1,6 @@
 # Privacy Policy for Vagnkollen
 
-Last updated 21 December 2026.
+Last updated 22 December 2026.
 
 Vagnkollen displays public transport in West Sweden on a live map and helps
 you plan journeys. The app has no ads and no cross-app tracking.
@@ -14,8 +14,11 @@ you plan journeys. The app has no ads and no cross-app tracking.
   before querying Västtrafik. The app does not build a location history.
 - **Your journey searches**, such as stops, places, and times. These are sent
   the same way to Västtrafik's journey planner.
+- **The stop shown in the widget**, if you add one to your Home Screen or Lock
+  Screen. The widget asks the app's server for the next departures from that
+  stop, and the server asks Västtrafik.
 
-The server temporarily caches search queries, places, and journey results in
+The server temporarily caches search queries, places, journey results, and departures in
 shared memory to reuse results and reduce requests to Västtrafik. This cache
 is not linked to any user account or TelemetryDeck ID. Results remain in memory
 until cleared, evicted, or the server restarts. The app's server does not keep
@@ -38,8 +41,9 @@ https://telemetrydeck.com/privacy/.
 
 Your preferences, such as map area, filters, theme, sound, favourite stops,
 quick-list favourite destinations, recent places, and a local cache of the map
-and today's timetable so the app starts quickly. Everything stays on your
-device and is removed if you delete the app.
+and today's timetable so the app starts quickly. Apart from what is listed
+under "What the app sends", everything stays on your device, and it is removed
+if you delete the app.
 
 ## What the app does not do
 

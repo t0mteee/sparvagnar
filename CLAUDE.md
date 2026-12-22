@@ -23,6 +23,8 @@ en Claude-session som kör i den här mappen på servern.
   cachar karta/tidtabell med `ETag`, stöder hållplatssök, favoriter, snabblista
   för resmål och överlämning av tåg/fordon mellan områdeskartor via `/api/hitta`.
   Serverns adress står i `ios/Konfig/Lokal.xcconfig`, som inte checkas in.
+  Widgeten med nästa avgång ligger i `ios/Widget/` och delar kod med appen i
+  `ios/Delat/`. Den frågar servern på `/api/avgangar` (`server/avgangar.py`).
   App Store-texter (sv/en) och integritetspolicy finns i `ios/AppStore/`.
 - Trafikstörningar: `server/storning.py` (Västtrafiks Störning v1), delas upp
   på områdena efter numren på linjer och hållplatser. Kräver att applikationen

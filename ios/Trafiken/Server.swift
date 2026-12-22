@@ -1,15 +1,9 @@
 import Foundation
 
-/// Servern som har tidtabellen och Västtrafiks positioner (server/server.py).
-/// Adressen kommer från Info.plist, som får den från Konfig/Lokal.xcconfig, så
-/// att den inte står i git.
+/// Anropen till servern (server/server.py). Adressen står i Delat.swift, för
+/// widgeten använder den också.
 enum Server {
-    static let bas: URL = {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let schema = (info["ServerSchema"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "https"
-        let vard = (info["ServerAdress"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "localhost:8125"
-        return URL(string: "\(schema)://\(vard)/")!
-    }()
+    static let bas = Adress.server
 
     private static let session: URLSession = {
         let c = URLSessionConfiguration.default

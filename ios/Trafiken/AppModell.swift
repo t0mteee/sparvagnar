@@ -245,6 +245,7 @@ final class AppModell {
         }
         favoriter = UserDefaults.standard.stringArray(forKey: "favoriter-\(omrade)") ?? []
         Ljud.pa = ljud
+        filter.andrat = { [weak self] in self?.delaFavoriter() }
     }
 
     /// Senast kända områdeslista från servern, så att meny och områdesnamn inte
@@ -272,6 +273,7 @@ final class AppModell {
             Telemetri.signal("Favorit.sparad")
         }
         UserDefaults.standard.set(favoriter, forKey: "favoriter-\(omrade)")
+        delaFavoriter()
         haptik += 1
     }
 
@@ -390,6 +392,7 @@ final class AppModell {
         // En vagn pekas ut med turens nummer, som inte gäller i de nya turerna.
         if case .vagn = valt, vantandeFortsattning == nil { valt = nil }
         rakaTysta()
+        delaFavoriter()
         if sammaKarta {
             if let m = markerad, nyDag.linje(m) == nil { markerad = nil }
         } else {
@@ -618,6 +621,15 @@ final class AppModell {
             let k = max(vy.k, 1.8)
             animera(till: begransa(Vy(x: s.p.x - storlek.width / 2 / k, y: s.p.y - storlek.height * 0.35 / k, k: k)))
         }
+    }
+
+    /// Ett tryck på widgeten öppnar hållplatsens tavla, på kartan där den finns.
+    func oppnaLank(_ lank: URL) {
+        guard let f = Favorit(lank: lank) else { return }
+        visadStorning = nil
+        if f.omrade == omrade && dag != nil { oppnaHallplats(f.hallplats); return }
+        vantandeHallplats = (omrade: f.omrade, namn: f.hallplats)
+        if f.omrade != omrade { omrade = f.omrade }
     }
 
     func animera(till mal: Vy) {

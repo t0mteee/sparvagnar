@@ -9,6 +9,7 @@ serversidan. Bara standardbiblioteket, ingen pip.
   GET /api/dag?omrade=      dagens turer, vägar och linjer
   GET /api/live?omrade=     senaste positionerna, kopplade till turerna
   GET /api/storningar?omrade=   trafikstörningarna som gäller nu (se storning.py)
+  GET /api/avgangar?omrade=&hallplats=   nästa avgångar, för appens widget (se avgangar.py)
   GET /api/status           vad servern håller på med, per område
   GET /api/karta?omrade=    kartan som vektordata, för appen (se vektor.py)
   GET /api/platser, /api/resa, /api/resa/detaljer   reseplanering (se resa.py)
@@ -39,6 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import avgangar  # noqa: E402
 import realtid  # noqa: E402
 import resa  # noqa: E402
 import storning  # noqa: E402
@@ -71,6 +73,7 @@ KOD = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.h
 lager = threading.Lock()
 VT = realtid.Vasttrafik(VT_NYCKEL, VT_HEMLIGHET) if VT_NYCKEL and VT_HEMLIGHET else None
 RESOR = resa.Resor(VT_NYCKEL, VT_HEMLIGHET, vt=VT)
+AVGANGAR = avgangar.Avgangar(RESOR)
 STORNINGAR = storning.Storningar(VT) if VT else None
 
 
@@ -98,6 +101,7 @@ class Omrade:
                      max(r[2] for r in rutor), max(r[3] for r in rutor))
         self.slag = {tidtabell.fordonstyp(t) for t in conf["typer"]}
         self.dag = None          # intern dagsdata
+        self.linjer = {}         # dagens linjer med färger, efter namn
         self.dag_id = None       # vilka turer det är: datum och en summa av innehållet
         self.klient = None       # gzippad JSON till sidan
         self.matchning = None
@@ -252,6 +256,7 @@ def satt_dag(omr, idag):
     matchning = realtid.Matchning(d, k["id"])
     with lager:
         omr.dag, omr.dag_id, omr.klient, omr.matchning = d, k["id"], klient, matchning
+        omr.linjer = {l["namn"]: l for l in k["vilande"] + k["linjer"]}
     satt_status(omr, tidtabell=f"{idag}, version {d['version']}, {len(d['turer'])} turer")
 
 
@@ -415,6 +420,22 @@ def storning_loop():
         time.sleep(2)
 
 
+# ---------- Avgångarna till widgeten ----------
+
+def nasta_avgangar(omr, fraga, ip):
+    hallplats = urllib.parse.parse_qs(fraga).get("hallplats", [""])[0]
+    if hallplats not in omr.station_namn:
+        return 404, {"fel": "Hållplatsen finns inte på kartan."}
+    with lager:
+        dag, linjer = omr.dag, omr.linjer
+    if not dag:
+        return 503, {"fel": "Dagens tidtabell görs i ordning."}
+    midnatt = time.time() - sekunder_in(dag["dag"], tidtabell.stockholm_nu())
+    return 200, AVGANGAR.lista(dag, linjer, hallplats, midnatt, ip)
+
+
+# ---------- Sök område ----------
+
 def _avstand_ruta(lat, lon, ruta):
     """Avstånd i meter från en punkt till närmaste punkt i rutan (0 om inuti)."""
     clat = min(max(lat, ruta[0]), ruta[2])
@@ -542,6 +563,9 @@ class Handler(BaseHTTPRequestHandler):
                 # Sidan visar texten för den som tittar; detaljerna står i /api/status.
                 self.json(503, {"fel": "Dagens tidtabell går inte att hämta just nu."
                                 if status.startswith(("fel", "ingen")) else "Dagens tidtabell görs i ordning."})
+        elif vag == "/api/avgangar":
+            kod, svar = nasta_avgangar(omr, fraga, self.klient_ip())
+            self.json(kod, svar)
         elif vag == "/api/storningar":
             with lager:
                 svar = {"id": omr.storning_id, "lista": omr.storningar}

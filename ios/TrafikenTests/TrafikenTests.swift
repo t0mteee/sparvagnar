@@ -199,4 +199,53 @@ final class TrafikenTests: XCTestCase {
         XCTAssertEqual(ResLinje.vag(try fard("buss"), "A", "B", dag: karta)?.count, 2)
         XCTAssertNil(ResLinje.vag(try fard("sparvagn"), "A", "B", dag: karta))
     }
+
+    // MARK: Widgeten
+
+    func testFavoriternaTillWidgetenBehallerOrdningen() {
+        let namn = ["goteborg": "Göteborg", "boras": "Borås"]
+        var sparat: [String: Any] = ["favoriter-goteborg": ["Korsvägen", "Brunnsparken"], "annat": 1]
+        var lista = Favorit.alla(ur: sparat, forut: []) { namn[$0] }
+        XCTAssertEqual(lista.map(\.id), ["goteborg|Korsvägen", "goteborg|Brunnsparken"])
+        // En ny favorit på en karta som kommer före i alfabetet hamnar först; de andra ligger kvar.
+        lista = [lista[1], lista[0]]
+        sparat["favoriter-boras"] = ["Södra torget"]
+        sparat["filter-goteborg"] = ["typer": ["buss"], "linjer": ["6", "11"]]
+        let ny = Favorit.alla(ur: sparat, forut: lista) { _ in nil }
+        XCTAssertEqual(ny.map(\.hallplats), ["Södra torget", "Brunnsparken", "Korsvägen"])
+        XCTAssertEqual(ny.map(\.omradesnamn), ["", "Göteborg", "Göteborg"])      // namnet finns kvar utan karta
+        XCTAssertEqual(ny[1].doldaLinjer, ["11", "6"])
+        XCTAssertFalse(ny[1].visar(avgang("6", 0)))
+        XCTAssertTrue(ny[0].visar(avgang("6", 0)))
+    }
+
+    func testLankenFranWidgeten() throws {
+        let f = Favorit(omrade: "goteborg-buss", omradesnamn: "", hallplats: "Åkareplatsen, läge A+B & C")
+        XCTAssertEqual(Favorit(lank: f.lank)?.id, f.id)
+        XCTAssertEqual(Favorit(id: f.id)?.hallplats, f.hallplats)
+        XCTAssertNil(Favorit(lank: try XCTUnwrap(URL(string: "vagnkollen://annat?omrade=x&namn=y"))))
+        XCTAssertNil(Favorit(lank: try XCTUnwrap(URL(string: "https://example.se/hallplats?omrade=x&namn=y"))))
+    }
+
+    private func avgang(_ linje: String, _ tid: Double) -> WidgetAvgang {
+        WidgetAvgang(linje: linje, farg: "#111111", text: "#ffffff", typ: "sparvagn", mot: "X", tid: tid, live: true)
+    }
+
+    func testWidgetenRaknarNed() {
+        let nu = Date(timeIntervalSince1970: 1_797_930_000)          // 10:00
+        let lista = [30, 240, 1300, 7200].map { avgang("5", nu.timeIntervalSince1970 + $0) }
+        XCTAssertEqual(lista.map { Widgetplan.text($0, vid: nu) }, ["1 min", "4 min", "10:21", "12:00"])
+        XCTAssertEqual(Widgetplan.text(lista[0], vid: nu.addingTimeInterval(20)), "nu")
+        let tider = Widgetplan.tidpunkter(lista, fran: nu)
+        XCTAssertEqual(tider.first, nu)
+        XCTAssertEqual(tider, tider.sorted())
+        XCTAssertEqual(tider.count, 61)                              // en timme, och när 12:00 har gått
+        XCTAssertEqual(Widgetplan.kvar(lista, vid: tider[2]).count, 3)
+        XCTAssertTrue(Widgetplan.kvar(lista, vid: tider[60]).isEmpty)
+        XCTAssertEqual(Widgetplan.tidpunkter([], fran: nu), [nu])
+        // Ofta när något går snart, sällan på natten.
+        XCTAssertEqual(Widgetplan.nastaHamtning(lista, nu: nu).timeIntervalSince(nu), 25 * 60)
+        XCTAssertEqual(Widgetplan.nastaHamtning([lista[3]], nu: nu).timeIntervalSince(nu), 75 * 60)
+        XCTAssertEqual(Widgetplan.nastaHamtning([], nu: nu).timeIntervalSince(nu), 3600)
+    }
 }

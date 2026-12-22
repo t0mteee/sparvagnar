@@ -394,17 +394,3 @@ final class Karta {
         return CGPoint(x: storlek.width / 2, y: storlek.height / 2)
     }
 }
-
-// MARK: - Färger
-
-extension Color {
-    init(hex: String) {
-        let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x8a97a6
-        self.init(red: Double(v >> 16 & 0xff) / 255, green: Double(v >> 8 & 0xff) / 255, blue: Double(v & 0xff) / 255)
-    }
-
-    static func ljushet(hex: String) -> Double {
-        let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x8a97a6
-        return (0.299 * Double(v >> 16 & 0xff) + 0.587 * Double(v >> 8 & 0xff) + 0.114 * Double(v & 0xff)) / 255
-    }
-}

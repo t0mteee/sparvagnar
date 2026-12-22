@@ -103,11 +103,13 @@ struct Huvudvy: View {
         .onAppear { app.systemNatt = systemSchema == .dark; omdome.registreraDag() }
         .modifier(Betygsfraga(omdome: omdome))
         .onChange(of: systemSchema) { _, ny in app.systemNatt = ny == .dark }
+        .onOpenURL { app.oppnaLank($0) }
         .task(id: app.omrade) { await app.ladda() }
         .task(id: app.omrade) { await app.liveLoop() }
         .onChange(of: fas) { _, ny in
             app.bakgrund(ny != .active)
             if ny == .active { omdome.registreraDag() }
+            if ny == .background { app.uppdateraWidget() }
         }
     }
 }
