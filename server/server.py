@@ -10,7 +10,8 @@ serversidan. Bara standardbiblioteket, ingen pip.
   GET /api/live?omrade=     senaste positionerna, kopplade till turerna
   GET /api/storningar?omrade=   trafikstörningarna som gäller nu (se storning.py)
   GET /api/avgangar?omrade=&hallplats=   nästa avgångar, för appens widget (se avgangar.py)
-  GET /api/hitta?hallplats=  andra kartor med hållplatsen (samma=1: med samma nummer), eller ?lat=&lon=
+  GET /api/hitta?hallplats=  andra kartor med hållplatsen (samma=1: med samma nummer,
+                            linje=: som har linjen), eller ?lat=&lon=
   GET /api/status           vad servern håller på med, per område
   GET /api/karta?omrade=    kartan som vektordata, för appen (se vektor.py)
   GET /api/platser, /api/resa, /api/resa/detaljer   reseplanering (se resa.py)
@@ -120,7 +121,10 @@ class Omrade:
 # Ett område utan layout (inte byggd än) visas inte.
 OMR = {k: Omrade(k, c) for k, c in OMRADEN.items() if (ROT / c["layout"] / "layout.json").exists()}
 LISTA = [[k, o.conf["namn"]] for k, o in OMR.items()]
-RUTOR = {k: list(o.ruta) for k, o in OMR.items()}
+# Kartorna som går över många kommuner. "Där jag är" ska leda till kommunens egen
+# karta, så appen får inte deras rutor, och de kommer sist i /api/hitta.
+VIDA = {"tag", "goteborg-express"}
+RUTOR = {k: list(o.ruta) for k, o in OMR.items() if k not in VIDA}
 
 
 def logg(*a):
@@ -456,7 +460,7 @@ def hitta_omraden(fraga):
         namn = f["hallplats"].strip()
         kort = namn.split(", ")[0]
         exkl = f.get("exkl", "")
-        slag = f.get("slag", "")
+        slag, linje = f.get("slag", ""), f.get("linje", "")
         if not namn:
             return 200, {"omraden": []}
         # Samma namn finns på flera orter. Med samma=1 ska det vara samma hållplats
@@ -469,6 +473,10 @@ def hitta_omraden(fraga):
         traffar = []
         for idx, (k, o) in enumerate(OMR.items()):
             if k == exkl or nummer is not None and not any(dagar[k].get(g) == namn for g in nummer):
+                continue
+            # Den som följer en buss ska till en karta som har linjen. Tågen heter
+            # olika på kartorna, men finns alla på tågkartan.
+            if linje and slag != "tag" and linje not in o.linjer:
                 continue
             if namn in o.station_namn or kort in o.station_namn:
                 prio = 0 if (not slag or slag in o.slag) else 1
@@ -487,7 +495,7 @@ def hitta_omraden(fraga):
             if avst <= 15000:
                 mitt_lat, mitt_lon = (o.ruta[0] + o.ruta[2]) / 2, (o.ruta[1] + o.ruta[3]) / 2
                 mitt = math.dist(tidtabell.meter(lat, lon), tidtabell.meter(mitt_lat, mitt_lon))
-                traffar.append((1 if k == "tag" else 0, round(avst), 0 if avst == 0 and k == STANDARD else 1, round(mitt), idx, k, o.conf["namn"]))
+                traffar.append((1 if k in VIDA else 0, round(avst), 0 if avst == 0 and k == STANDARD else 1, round(mitt), idx, k, o.conf["namn"]))
         traffar.sort()
         return 200, {"omraden": [[k, n] for *_, k, n in traffar]}
     return 400, {"fel": "Ange hallplats eller lat och lon."}

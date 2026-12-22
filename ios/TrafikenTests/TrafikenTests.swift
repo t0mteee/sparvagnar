@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import XCTest
 @testable import Trafiken
 
@@ -117,6 +118,23 @@ final class TrafikenTests: XCTestCase {
         XCTAssertEqual(app.folj, "t0")
         XCTAssertNotNil(app.vagnInfo("t0"))
         app.folj = nil
+    }
+
+    @MainActor func testAkMedSlutarNarTurenArSlut() async throws {
+        let app = AppModell()
+        app.dag = try dag()
+        app.foljTalamod = 0.3
+        app.stall(10200, fart: 1)
+        app.valt = .vagn("t0")
+        app.folj = "t0"
+        try await Task.sleep(nanoseconds: 700_000_000)
+        XCTAssertEqual(app.folj, "t0")
+        XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled)
+        app.stall(10700, fart: 1)       // turen är slut 10600
+        try await Task.sleep(nanoseconds: 700_000_000)
+        XCTAssertNil(app.folj)
+        XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
+        XCTAssertEqual(app.valt, .vagn("t0"))
     }
 
     @MainActor func testEttMissatSvarStangerInteAvRealtiden() {

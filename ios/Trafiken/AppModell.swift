@@ -229,6 +229,8 @@ final class AppModell {
     @ObservationIgnored private var flygning: Task<Void, Never>?
     @ObservationIgnored private var flygerTill = Date.distantPast
     @ObservationIgnored private var foljning: Task<Void, Never>?
+    /// Så många sekunder man åker med efter att turen är slut eller vagnen är borta.
+    @ObservationIgnored var foljTalamod = 60.0
     @ObservationIgnored private var vantandePosition: CLLocation?
     @ObservationIgnored private var vantandeHallplats: (omrade: String, namn: String)?
     @ObservationIgnored private var vantandeTraff: KartTraff?
@@ -668,11 +670,13 @@ final class AppModell {
 
     // MARK: Byta karta & följa över gränser (t.ex. tåg Kungsbacka ↔ Göteborg)
 
-    func sokOmrade(for hallplats: String, slag: Fordonstyp?) async -> [OmradeVal] {
-        let nyckel = "\(hallplats)|\(omrade)|\(slag?.rawValue ?? "")"
+    /// Med linje bara de kartor som har den, för den som följer ett fordon dit.
+    func sokOmrade(for hallplats: String, slag: Fordonstyp?, linje: String? = nil) async -> [OmradeVal] {
+        let nyckel = "\(hallplats)|\(omrade)|\(slag?.rawValue ?? "")|\(linje ?? "")"
         if let c = hittaCache[nyckel] { return c }
         var fraga = ["hallplats": hallplats, "exkl": omrade]
         if let slag { fraga["slag"] = slag.rawValue }
+        if let linje { fraga["linje"] = linje }
         let svar = await Server.hitta(fraga)
         hittaCache[nyckel] = svar
         return svar
@@ -824,7 +828,9 @@ final class AppModell {
 
     /// Kartan glider efter vagnen, och klockan ringer när den lämnar en hållplats.
     /// Lämnar vagnen kartan (t.ex. ett tåg över kommungränsen) hoppar appen
-    /// automatiskt vidare till nästa karta och fortsätter följa.
+    /// automatiskt vidare till nästa karta och fortsätter följa. När turen är
+    /// slut, eller vagnen har varit borta en stund, slutar man åka med, så att
+    /// skärmen får släckas.
     private func borjaFolja() {
         foljning?.cancel()
         guard let id = folj else { return }
@@ -832,8 +838,15 @@ final class AppModell {
         foljning = Task { @MainActor in
             var stod: Bool?
             var sokteByte = false
+            var senastIgang = Date()
             while !Task.isCancelled, folj == id {
                 let t = nu()
+                if let vi = vagnInfo(id), vi.tur.map({ t - vi.f <= $0.slut }) ?? true {
+                    senastIgang = Date()
+                } else if Date().timeIntervalSince(senastIgang) > foljTalamod {
+                    folj = nil
+                    return
+                }
                 if let lg = lage(av: id, t: t) {
                     sokteByte = false
                     let star = lg.star != nil
@@ -851,7 +864,7 @@ final class AppModell {
                           t - vi.f >= tur.start && t - vi.f < tur.slut - 15,
                           let nasta = nastaUtanfor(tur, t: t, f: vi.f) {
                     sokteByte = true
-                    let kandidater = await sokOmrade(for: nasta, slag: vi.linje?.typ)
+                    let kandidater = await sokOmrade(for: nasta, slag: vi.linje?.typ, linje: vi.linje?.namn)
                     if let nytt = kandidater.first, folj == id {
                         tillfalligt("Följer vidare i \(nytt.visningsnamn)")
                         bytaOchFolj(till: nytt.nyckel, vagnId: id, akMed: true)

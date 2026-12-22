@@ -752,7 +752,7 @@ private struct VagnKort: View {
                     Hallplatslista(vagnId: id, dag: dag, tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, f: vi.f, t: t, vidare: vi.vidare)
                         .task(id: "\(id)|\(utanfor ?? "")") {
                             if let u = utanfor {
-                                vidareOmraden = await app.sokOmrade(for: u, slag: typ)
+                                vidareOmraden = await app.sokOmrade(for: u, slag: typ, linje: vi.linje?.namn)
                             } else {
                                 vidareOmraden = []
                             }
