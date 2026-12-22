@@ -296,6 +296,10 @@ säsongslinjen 13 ritas inte, annars blir knippena breda av linjer som nästan
 aldrig går där. Vagnar på
 sådana turer lånar en annan linjes väg mellan samma hållplatser.
 
+Kör en linje en annan väg än den kartan är ritad efter, går fordonet längs de
+andra linjerna dit (`Omvagar` i `server/tidtabell.py`). Bara när ingen rimlig
+väg finns går det rakt mellan hållplatserna.
+
 `topo -d 110` slår ihop spår som ligger inom 110 meter från varandra, så att
 centrum får färre små korsningar; längre avstånd slår ihop riktiga
 hållplatser. `forstora_centrum.py` förstorar centrum och krymper förorterna

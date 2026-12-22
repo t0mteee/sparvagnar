@@ -287,6 +287,23 @@ Vehicle activity follows local Swedish time (CET/CEST). Fewer vehicles operate l
   6. Dina favoriter direkt på kartan — svepbara favoriter på kartan.
   7. Planera din resa — vald resa utritad på kartan.
   8. Hitta vagnen på kartan — nya uppdragsflaggan med aktivt uppdrag.
+* **Skärmbilder 1.3.1 (att göra)**
+  Ta om tre av bilderna i alla storlekar, när 1.3.1 är byggd:
+  - 3, expressbussarna på iPad: ta om när servern är uppdaterad, så att X5 följer linjerna.
+  - 4, widgeten: en riktig skärmbild av hemskärmen. Den nuvarande visar texter
+    som inte finns i widgeten.
+  - 7, resan på kartan: välj en resa med en färgstark linje, till exempel linje 6.
+
+  Ta dem en vardag på dagen, när det är många fordon ute. `$BID` är appens
+  bundle-id. Startargumenten väljer karta, hållplats och tema:
+
+  ```
+  xcrun simctl status_bar booted override --batteryState charged --batteryLevel 100
+  xcrun simctl launch booted $BID -omrade goteborg-express -oppnaHallplats "Korsvägen" -temaVal dag
+  xcrun simctl io booted screenshot 03-expressbussar.png
+  ```
+
+  Låt klockan vara den riktiga, så att den stämmer med avgångarna i bilden.
 
   iPhone Duo är en ny storlek som enligt Apple krävs från april 2027 för appar
   byggda med iOS 27.1 SDK eller senare; kontrollera i tabellen ovan.

@@ -150,7 +150,7 @@
       if (d.typ === "gang") { h += `<p class="r-gangrad">🚶 Gå ${d.minuter} min${d.meter ? `, ${Math.round(d.meter)} meter` : ""}${!d.till ? "" : kort(d.till) === kort(d.fran) ? " till nästa läge" : ` till ${esc(kort(d.till))}`}</p>`; continue; }
       const st = stopp(d);
       h += `<div class="r-fard"><div class="r-fardhuvud">${bricka(d)} <b>mot ${esc(kort(d.mot))}</b>${d.installd ? ` <b class="r-rod">Inställd</b>` : d.delvisInstalld ? ` <b class="r-rod">Delvis inställd</b>` : ""}</div>
-        <ol class="linjeband" style="--linjefarg:${d.farg}">${st.map((p, i) => {
+        <ol class="linjeband${ljus(d.farg) > 0.9 ? " ljus" : ljus(d.farg) < 0.25 ? " mork" : ""}" style="--linjefarg:${d.farg}">${st.map((p, i) => {
           const kant = i === 0 || i === st.length - 1, m = sen(p.tid, p.plan);
           return `<li class="${kant ? "" : "passerad"}"><span class="nod"><i></i></span><span>${kant ? "<b>" : ""}${esc(kort(p.namn))}${kant ? "</b>" : ""}${kant && p.lage ? ` <small>läge ${esc(p.lage)}</small>` : ""}</span>`
             + `<span class="tidsiffra">${m ? `<span class="sen">+${m}</span> ` : ""}${klocka(p.tid)}</span></li>`;

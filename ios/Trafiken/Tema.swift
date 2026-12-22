@@ -42,6 +42,18 @@ extension AppModell {
     var tema: Tema { natt ? .natt : .dag }
 }
 
+/// Strecket längs hållplatserna i ett kort, i linjens färg.
+struct Linjestreck: View {
+    let farg: Color
+    let kant: Color?
+
+    var body: some View {
+        Rectangle().fill(farg).frame(width: 4)
+            .padding(.horizontal, kant == nil ? 0 : 1)
+            .background(kant ?? .clear)
+    }
+}
+
 /// Linjens skylt: numret på linjens färg.
 struct Bricka: View {
     let linje: Linje

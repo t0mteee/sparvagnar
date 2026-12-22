@@ -278,6 +278,8 @@ a { color: var(--signal); }
 .linjeband li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; min-height: 30px; font-size: 17px; }
 .linjeband .nod { position: relative; height: 100%; display: grid; place-items: center; }
 .linjeband .nod::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--linjefarg, var(--muted)); }
+/* Vit linje på dagen och svart på natten får en kant, så att de syns. */
+:root[data-tema="dag"] .linjeband.ljus .nod::before, :root[data-tema="natt"] .linjeband.mork .nod::before { box-shadow: 0 0 0 1px #8a98a6; }
 .linjeband li:first-child .nod::before { top: 50%; }
 .linjeband li:last-child .nod::before { bottom: 50%; }
 .linjeband .nod i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--prick); border: 2.5px solid var(--prick-kant); }
@@ -1545,6 +1547,7 @@ a { color: var(--signal); }
 
   // Hållplatsraden som i vagnen: en passerad, nästa och några till.
   let bandLage = 0;
+  const bandklass = f => ljushet(f) > 0.9 ? " ljus" : ljushet(f) < 0.25 ? " mork" : "";
   function linjeband(tur, lg, f, t, linje) {
     const nasta = lg.mot ?? lg.star, fran = Math.max(0, nasta - 1), till = Math.min(tur.stopp.length, fran + 6);
     let rader = "";
@@ -1555,7 +1558,7 @@ a { color: var(--signal); }
     }
     // Vagnen mellan föregående och nästa hållplats (raderna är 30 px höga).
     bandLage = lg.star !== undefined ? (nasta - fran) * 30 + 4 : (nasta - 1 - fran) * 30 + 4 + mjuk(lg.f) * 30;
-    return `<ol class="linjeband" style="--linjefarg:${linje.farg};position:relative"><span class="vagn"></span>${rader}</ol>`
+    return `<ol class="linjeband${bandklass(linje.farg)}" style="--linjefarg:${linje.farg};position:relative"><span class="vagn"></span>${rader}</ol>`
       + `<dl class="rader">${visarLive() && typeof valt.id === "string" ? `<dt>Läge</dt><dd>${forsening(f)}</dd>` : ""}<dt>Slutstation</dt><dd>${esc(D.namn[tur.stopp[tur.stopp.length - 1]])} <span class="tidsiffra">${tid(tur.slut + f)}</span></dd></dl>`;
   }
 

@@ -184,6 +184,9 @@ struct Linje {
     /// Mycket ljus (vit) eller mörk (svart, mörkblå) linje, som behöver en kant för att synas.
     let ljus: Bool
     let mork: Bool
+
+    /// Kanten som behövs för att linjen ska synas mot bakgrunden, eller nil.
+    func kant(natt: Bool) -> Color? { (natt ? mork : ljus) ? Color(hex: "#8a98a6") : nil }
 }
 
 /// En väg mellan två hållplatser längs kartan, med sträckan räknad i kartenheter.

@@ -5,6 +5,7 @@ den valda dagen. Turer från dagen före som går efter midnatt tas med,
 förskjutna ett dygn bakåt, så att alla tider räknas från dagens midnatt.
 """
 import csv
+import heapq
 import io
 import math
 import zipfile
@@ -203,6 +204,83 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
             "linje_id": {r: linje[r] for r in sorted({turer[t][0] for t in anrop} | andra_dagar)}, "hpl_id": hpl_id}
 
 
+class Omvagar:
+    """Vägen längs kartans linjer mellan två hållplatser som ingen ritad väg binder
+    ihop, till exempel när en linje leds om. Utan den kör fordonet rakt över kartan."""
+
+    MAX = 1.8       # längre omväg än så, jämfört med fågelvägen, och det får bli rakt
+    NARA = 12       # så nära går en linje förbi en hållplats som den inte stannar vid
+
+    def __init__(self, layout, pos):
+        # Hållplatser är (namn, x, y): samma namn kan finnas på två ställen på kartan.
+        self.vagar = defaultdict(dict)      # från -> till -> (längd, punkter)
+        for nyckel, pts in layout["hopp"].items():
+            _, a, b = nyckel.split("|")
+            if not pos.get(a) or not pos.get(b):
+                continue
+            p = list(zip(pts[::2], pts[1::2]))
+            a = (a, *min(pos[a], key=lambda s: math.dist(s, p[0])))
+            b = (b, *min(pos[b], key=lambda s: math.dist(s, p[-1])))
+            self._lagg(a, b, p)
+            forra, start = a, 0
+            for i, q, s in self._forbi(p, pos, a, b):
+                self._lagg(forra, s, p[start:i + 1] + [q] if forra == a else [fran] + p[start:i + 1] + [q])
+                forra, start, fran = s, i + 1, q
+            if forra != a:
+                self._lagg(forra, b, [fran] + p[start:])
+
+    def _lagg(self, a, b, p):
+        langd = sum(math.dist(u, v) for u, v in zip(p, p[1:]))
+        for x, y, q in ((a, b, p), (b, a, p[::-1])):
+            if y not in self.vagar[x] or langd < self.vagar[x][y][0]:
+                self.vagar[x][y] = (langd, q)
+
+    def _forbi(self, p, pos, a, b):
+        """Hållplatserna som vägen p går förbi, i ordning: (bit, punkt på vägen, hållplats)."""
+        x0, x1 = min(x for x, _ in p) - self.NARA, max(x for x, _ in p) + self.NARA
+        y0, y1 = min(y for _, y in p) - self.NARA, max(y for _, y in p) + self.NARA
+        ut = []
+        for namn, lagen in pos.items():
+            for sx, sy in lagen:
+                s = (namn, sx, sy)
+                if not (x0 <= sx <= x1 and y0 <= sy <= y1) or s in (a, b):
+                    continue
+                bast = None
+                for i, ((ux, uy), (vx, vy)) in enumerate(zip(p, p[1:])):
+                    l2 = (vx - ux) ** 2 + (vy - uy) ** 2
+                    t = min(1, max(0, ((sx - ux) * (vx - ux) + (sy - uy) * (vy - uy)) / l2)) if l2 else 0
+                    q = (ux + t * (vx - ux), uy + t * (vy - uy))
+                    d = math.dist(q, (sx, sy))
+                    if d <= self.NARA and (bast is None or d < bast[0]):
+                        bast = (d, i, t, q)
+                if bast:
+                    ut.append((bast[1], bast[2], bast[3], s))
+        return [(i, q, s) for i, _, q, s in sorted(ut)]
+
+    def mellan(self, a, b):
+        """Punkterna från a till b, eller None om omvägen blir för lång."""
+        rakt = math.dist(a[1:], b[1:])
+        ko, klar = [(0, a, None)], {}
+        while ko:
+            d, x, fran = heapq.heappop(ko)
+            if x in klar:
+                continue
+            klar[x] = fran
+            if x == b:
+                break
+            for y, (langd, _) in self.vagar.get(x, {}).items():
+                if y not in klar and d + langd <= rakt * self.MAX:
+                    heapq.heappush(ko, (d + langd, y, x))
+        if b not in klar:
+            return None
+        delar, x = [], b
+        while klar[x] is not None:
+            delar.append(self.vagar[klar[x]][x][1])
+            x = klar[x]
+        punkter = [p for d in reversed(delar) for p in d]
+        return [v for i, p in enumerate(punkter) if i == 0 or p != punkter[i - 1] for v in p]
+
+
 def klientdata(dag, layout):
     """Det sidan behöver: linjer, namn, vägar längs kartan och turerna med tider.
 
@@ -218,15 +296,15 @@ def klientdata(dag, layout):
                   | {s[0] for t in dag["turer"] for s in t["stopp"]})
     namn_idx = {n: i for i, n in enumerate(namn)}
 
-    hopp, hopp_idx = [], {}
+    hopp, hopp_idx, omvagar = [], {}, Omvagar(layout, pos)
 
     def hopp_for(l, a, b):
         nyckel = f"{l}|{a}|{b}"
         if nyckel not in hopp_idx:
             pts = layout["hopp"].get(nyckel)
-            if pts is None and pos.get(a) and pos.get(b):  # rakt mellan hållplatserna
+            if pts is None and pos.get(a) and pos.get(b):  # längs andra linjer, annars rakt
                 p, q = min(((p, q) for p in pos[a] for q in pos[b]), key=lambda pq: math.dist(*pq))
-                pts = [p[0], p[1], q[0], q[1]]
+                pts = omvagar.mellan((a, *p), (b, *q)) or [p[0], p[1], q[0], q[1]]
             if pts is None:
                 hopp_idx[nyckel] = -1
             else:

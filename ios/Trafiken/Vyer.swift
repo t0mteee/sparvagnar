@@ -749,7 +749,7 @@ private struct VagnKort: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Hallplatslista(vagnId: id, dag: dag, tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, f: vi.f, t: t, vidare: vi.vidare)
+                    Hallplatslista(vagnId: id, dag: dag, tur: tur, typ: typ ?? .sparvagn, farg: vi.linje?.farg ?? tema.muted, kant: vi.linje?.kant(natt: app.natt), f: vi.f, t: t, vidare: vi.vidare)
                         .task(id: "\(id)|\(utanfor ?? "")") {
                             if let u = utanfor {
                                 vidareOmraden = await app.sokOmrade(for: u, slag: typ, linje: vi.linje?.namn)
@@ -816,6 +816,7 @@ private struct Hallplatslista: View {
     let tur: Tur
     let typ: Fordonstyp
     let farg: Color
+    let kant: Color?
     let f: Double
     let t: Double
     let vidare: String?
@@ -885,13 +886,13 @@ private struct Hallplatslista: View {
             HStack(spacing: 10) {
                 ZStack {
                     VStack(spacing: 0) {
-                        Rectangle().fill(i == 0 ? .clear : i < nasta || harNu ? tema.rule : farg)
-                        Rectangle().fill(i == n - 1 ? .clear : i + 1 < nasta || (i + 1 == nasta && star) ? tema.rule : farg)
+                        let fore = i < nasta || harNu, efter = i + 1 < nasta || (i + 1 == nasta && star)
+                        Linjestreck(farg: fore ? tema.rule : farg, kant: fore ? nil : kant).opacity(i == 0 ? 0 : 1)
+                        Linjestreck(farg: efter ? tema.rule : farg, kant: efter ? nil : kant).opacity(i == n - 1 ? 0 : 1)
                     }
-                    .frame(width: 4)
                     Circle()
                         .fill(harNu ? farg : tema.panel)
-                        .overlay(Circle().strokeBorder(harNu ? tema.signal : passerad ? tema.rule : farg, lineWidth: harNu ? 3 : 2.5))
+                        .overlay(Circle().strokeBorder(harNu ? tema.signal : passerad ? tema.rule : kant ?? farg, lineWidth: harNu ? 3 : 2.5))
                         .frame(width: harNu ? 16 : 12, height: harNu ? 16 : 12)
                 }
                 .frame(width: 22, height: radhojd)

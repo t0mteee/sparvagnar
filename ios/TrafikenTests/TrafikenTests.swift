@@ -120,6 +120,16 @@ final class TrafikenTests: XCTestCase {
         app.folj = nil
     }
 
+    func testVitOchSvartLinjeFarKant() {
+        func linje(ljus: Bool, mork: Bool) -> Linje {
+            Linje(namn: "1", farg: Color(hex: "#ffffff"), text: Color(hex: "#0b1016"), typ: .sparvagn, ljus: ljus, mork: mork)
+        }
+        XCTAssertNotNil(linje(ljus: true, mork: false).kant(natt: false))
+        XCTAssertNil(linje(ljus: true, mork: false).kant(natt: true))
+        XCTAssertNotNil(linje(ljus: false, mork: true).kant(natt: true))
+        XCTAssertNil(linje(ljus: false, mork: false).kant(natt: false))
+    }
+
     @MainActor func testAkMedSlutarNarTurenArSlut() async throws {
         let app = AppModell()
         app.dag = try dag()

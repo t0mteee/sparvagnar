@@ -901,7 +901,7 @@ private struct ResDetalj: View {
     }
 
     private func fard(_ d: ResDel, _ tema: Tema) -> some View {
-        let farg = d.bricka.farg, stopp = plan.stopp(d), oppen = oppna.contains(d.id)
+        let farg = d.bricka.farg, kant = d.bricka.kant(natt: app.natt), stopp = plan.stopp(d), oppen = oppna.contains(d.id)
         let mellan = stopp.count > 2 ? Array(stopp[1..<(stopp.count - 1)]) : []
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -912,11 +912,11 @@ private struct ResDetalj: View {
                 else if d.delvisInstalld == true { Text("Delvis inställd").font(.footnote.bold()).foregroundStyle(.red) }
             }
             .padding(.vertical, 4)
-            if let p = d.fran.punkt { hallplats(p.namn, p.lage, p.tid, p.plan, farg: farg, forst: true, sist: false, tema) }
+            if let p = d.fran.punkt { hallplats(p.namn, p.lage, p.tid, p.plan, farg: farg, kant: kant, forst: true, sist: false, tema) }
             if !mellan.isEmpty {
                 Button { if oppen { oppna.remove(d.id) } else { oppna.insert(d.id) } } label: {
                     HStack(spacing: 10) {
-                        Rectangle().fill(farg).frame(width: 4, height: 26).frame(width: 22)
+                        Linjestreck(farg: farg, kant: kant).frame(height: 26).frame(width: 22)
                         Text("\(oppen ? "Dölj" : "Visa") \(mellan.count) hållplatser till, \(ResTid.restid(d.minuter))")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(tema.signal)
@@ -925,29 +925,28 @@ private struct ResDetalj: View {
                 .buttonStyle(.plain)
                 if oppen {
                     ForEach(mellan, id: \.self) { s in
-                        hallplats(s.namn, nil, s.tid, s.plan, farg: farg, forst: false, sist: false, tema, liten: true)
+                        hallplats(s.namn, nil, s.tid, s.plan, farg: farg, kant: kant, forst: false, sist: false, tema, liten: true)
                     }
                 }
             } else if plan.detaljer == nil, d.fran.punkt != nil {
-                Rectangle().fill(farg).frame(width: 4, height: 14).frame(width: 22)
+                Linjestreck(farg: farg, kant: kant).frame(height: 14).frame(width: 22)
             }
-            if let p = d.till.punkt { hallplats(p.namn, p.lage, p.tid, p.plan, farg: farg, forst: false, sist: true, tema) }
+            if let p = d.till.punkt { hallplats(p.namn, p.lage, p.tid, p.plan, farg: farg, kant: kant, forst: false, sist: true, tema) }
             ForEach(d.info ?? [], id: \.self) { t in
                 Text(t).font(.footnote).foregroundStyle(tema.signal).padding(.leading, 32).padding(.bottom, 4)
             }
         }
     }
 
-    private func hallplats(_ namn: String, _ lage: String?, _ tid: String?, _ plan_: String?, farg: Color,
+    private func hallplats(_ namn: String, _ lage: String?, _ tid: String?, _ plan_: String?, farg: Color, kant: Color?,
                            forst: Bool, sist: Bool, _ tema: Tema, liten: Bool = false) -> some View {
         HStack(spacing: 10) {
             ZStack {
                 VStack(spacing: 0) {
-                    Rectangle().fill(forst ? .clear : farg)
-                    Rectangle().fill(sist ? .clear : farg)
+                    Linjestreck(farg: farg, kant: kant).opacity(forst ? 0 : 1)
+                    Linjestreck(farg: farg, kant: kant).opacity(sist ? 0 : 1)
                 }
-                .frame(width: 4)
-                Circle().fill(tema.panel).overlay(Circle().strokeBorder(farg, lineWidth: 2.5))
+                Circle().fill(tema.panel).overlay(Circle().strokeBorder(kant ?? farg, lineWidth: 2.5))
                     .frame(width: liten ? 9 : 13, height: liten ? 9 : 13)
             }
             .frame(width: 22, height: liten ? 26 : 32)
@@ -982,7 +981,7 @@ private struct ResDetalj: View {
 /// Resan ritad ovanpå linjekartan: varje delresa i sin linjes färg, längs
 /// spåren där linjen finns på kartan, annars rakt mellan hållplatserna.
 @MainActor enum ResLinje {
-    struct Bit { let p: [CGPoint]; let farg: Color; let gang: Bool }
+    struct Bit { let p: [CGPoint]; let farg: Color; var kant: Color?; let gang: Bool }
 
     /// Hållplatsen på kartan som ligger närmast en verklig punkt, inom 400 meter,
     /// eller som heter samma sak.
@@ -997,7 +996,7 @@ private struct ResDetalj: View {
         return dag.stationer.first { $0.namn == namn }
     }
 
-    static func bitar(_ f: ResForslag, plan: Resplan, dag: Dag) -> [Bit] {
+    static func bitar(_ f: ResForslag, plan: Resplan, dag: Dag, natt: Bool = false) -> [Bit] {
         var ut: [Bit] = [], forra: CGPoint?
         for d in f.delar where !d.gang {
             let stationer = plan.stopp(d).compactMap { station($0, dag: dag) }
@@ -1007,7 +1006,7 @@ private struct ResDetalj: View {
             for (a, b) in zip(stationer, stationer.dropFirst()) where a.namn != b.namn {
                 p += vag(d, a.namn, b.namn, dag: dag) ?? [b.p]
             }
-            ut.append(Bit(p: p, farg: d.bricka.farg, gang: false))
+            ut.append(Bit(p: p, farg: d.bricka.farg, kant: d.bricka.kant(natt: natt), gang: false))
             forra = p.last
         }
         return ut
@@ -1056,7 +1055,7 @@ struct ResLager: View {
     var body: some View {
         let vy = app.vy, tema = app.tema
         if case .resa = app.valt, let f = plan.paKartan, let dag = app.dag {
-            let bitar = ResLinje.bitar(f, plan: plan, dag: dag)
+            let bitar = ResLinje.bitar(f, plan: plan, dag: dag, natt: app.natt)
             Canvas { c, _ in
                 let skarm = { (p: CGPoint) in CGPoint(x: (p.x - vy.x) * vy.k, y: (p.y - vy.y) * vy.k) }
                 let bredd = max(5, min(14, dag.linjebredd * vy.k * 1.6))
@@ -1067,6 +1066,9 @@ struct ResLager: View {
                         c.stroke(path, with: .color(tema.muted), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 6]))
                     } else {
                         c.stroke(path, with: .color(tema.bg), style: StrokeStyle(lineWidth: bredd + 5, lineCap: .round, lineJoin: .round))
+                        if let kant = b.kant {
+                            c.stroke(path, with: .color(kant), style: StrokeStyle(lineWidth: bredd + 2.5, lineCap: .round, lineJoin: .round))
+                        }
                         c.stroke(path, with: .color(b.farg), style: StrokeStyle(lineWidth: bredd, lineCap: .round, lineJoin: .round))
                     }
                 }
@@ -1077,7 +1079,7 @@ struct ResLager: View {
                         let cirkel = Path(ellipseIn: CGRect(x: s.x - r, y: s.y - r, width: 2 * r, height: 2 * r))
                         c.fill(cirkel, with: .color(.white))
                         let slut = i == bitar.count - 1 && j == 1, start = i == 0 && j == 0
-                        c.stroke(cirkel, with: .color(start || slut ? tema.signal : b.farg), lineWidth: start || slut ? 4 : 3)
+                        c.stroke(cirkel, with: .color(start || slut ? tema.signal : b.kant ?? b.farg), lineWidth: start || slut ? 4 : 3)
                     }
                 }
             }
