@@ -6,12 +6,13 @@ LOOM lägger hållplatserna ungefär där de ligger i verkligheten, så avstånd
 mellan dem varierar mycket. Här flyttas varje hållplats som bara har en väg in
 och en ut till jämna avstånd längs sträckan mellan de två närmaste korsningarna
 eller ändhållplatserna. Linjernas form ändras inte, bara var på dem hållplatserna
-sitter; kanterna delas om vid de nya lägena.
+sitter; kanterna delas om vid de nya lägena. Stumpar där en linje slutar utan
+hållplats, som en vändslinga bakom slutstationen, tas bort.
 """
 import json
 import math
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 
 def merc(lon, lat):
@@ -53,6 +54,31 @@ vid = defaultdict(list)
 for k in kanter:
     vid[k["properties"]["from"]].append(k)
     vid[k["properties"]["to"]].append(k)
+
+
+
+def losa_andar():
+    """Kanter med de linjer som slutar i en nod utan hållplats."""
+    for n, k in vid.items():
+        if not noder[n]["properties"].get("station_label"):
+            antal = Counter(l["id"] for kant in k for l in kant["properties"]["lines"])
+            for kant in k:
+                if ensam := {l["id"] for l in kant["properties"]["lines"] if antal[l["id"]] == 1}:
+                    return kant, ensam
+
+
+stumpar = 0
+while los := losa_andar():
+    kant, ensam = los
+    stumpar += 1
+    kant["properties"]["lines"] = [l for l in kant["properties"]["lines"] if l["id"] not in ensam]
+    if not kant["properties"]["lines"]:
+        graf["features"].remove(kant)
+        for n in (kant["properties"]["from"], kant["properties"]["to"]):
+            vid[n].remove(kant)
+            if not vid[n] and not noder[n]["properties"].get("station_label"):
+                graf["features"].remove(noder.pop(n))
+                del vid[n]
 
 
 def linjer(k):
@@ -113,5 +139,5 @@ for start in noder:
             kant["geometry"]["coordinates"] = [geo(*q) for q in (b if fram else b[::-1])]
         kedjor += 1
 
-print(f"jämnade ut {kedjor} sträckor", file=sys.stderr)
+print(f"jämnade ut {kedjor} sträckor, tog bort {stumpar} stumpar", file=sys.stderr)
 json.dump(graf, sys.stdout)

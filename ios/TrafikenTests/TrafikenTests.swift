@@ -64,6 +64,7 @@ final class TrafikenTests: XCTestCase {
 
         XCTAssertEqual(OmradeVal(nyckel: "goteborg", namn: "Göteborg").visningsnamn, "Göteborg · Spårvagnar")
         XCTAssertEqual(OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, buss och båt").visningsnamn, "Göteborg · Buss & båt")
+        XCTAssertEqual(OmradeVal(nyckel: OmradeVal.express, namn: "Göteborg, expressbussar").visningsnamn, "Göteborg · Expressbussar")
 
         let app = AppModell()
         app.omrade = "goteborg-buss"

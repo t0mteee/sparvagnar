@@ -916,6 +916,42 @@ private struct Hallplatslista: View {
     }
 }
 
+/// Till kartan med expressbussarna, när de stannar vid hållplatsen.
+private struct ExpressKnapp: View {
+    @Environment(AppModell.self) private var app
+    let namn: String
+    @State private var finns = false
+
+    var body: some View {
+        let tema = app.tema
+        Group {
+            if finns {
+                Button { app.bytTillExpress(namn) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "bus.fill").foregroundStyle(tema.signal)
+                        Text("Se expressbussarna härifrån")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(tema.text)
+                        Spacer()
+                        Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(tema.muted)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 34)
+                    .background(tema.knapp, in: RoundedRectangle(cornerRadius: 9))
+                    .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tema.rule))
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Byter till kartan med expressbussar")
+            }
+        }
+        .task(id: "\(namn)|\(app.omrade)") {
+            finns = false
+            let svar = await app.harExpress(namn)
+            if !Task.isCancelled { finns = svar }
+        }
+    }
+}
+
 /// Avgångstavlan: allt som går från hållplatsen den närmaste timmen, och
 /// senare avgångar en timme i taget.
 private struct Tavla: View {
@@ -950,6 +986,7 @@ private struct Tavla: View {
             .accessibilityLabel(fav ? "Ta bort favorit" : "Spara som favorit")
         }
         ResKnappar(namn: namn)
+        ExpressKnapp(namn: namn)
         Varningar(lista: app.storningar(vid: namn))
         if lista.isEmpty {
             Text(app.dag?.tysta.contains(namn) == true

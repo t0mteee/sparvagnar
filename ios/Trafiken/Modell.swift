@@ -155,14 +155,18 @@ struct NamnJSON: Decodable {
 // MARK: - Dagens tidtabell, färdig att räkna med
 
 struct OmradeVal: Hashable {
+    /// Kartan med expressbussarna, som hållplatsernas kort har en knapp till.
+    static let express = "goteborg-express"
+
     let nyckel: String
     let namn: String
 
-    /// Tydligt visningsnamn så det framgår var spårvagnar respektive buss och båt finns.
+    /// Tydligt visningsnamn, så att det framgår vad de olika kartorna över Göteborg har.
     var visningsnamn: String {
         switch nyckel {
         case "goteborg": return "Göteborg · Spårvagnar"
         case "goteborg-buss": return "Göteborg · Buss & båt"
+        case OmradeVal.express: return "Göteborg · Expressbussar"
         default: return namn
         }
     }

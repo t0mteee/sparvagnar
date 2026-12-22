@@ -75,6 +75,7 @@ Kartorna visar beräknade lägen längs linjerna. När realtidsuppgifter saknas 
 
 ### Nyheter i nästa version (utkast)
 ```
+• Ny karta med Göteborgs expressbussar, X1 till X90 och flygbussen. Hållplatser där de stannar har en knapp dit.
 • Trafikstörningar: se på kartan och tavlan när något är annorlunda i trafiken.
 • Widget: nästa avgång från din favorithållplats på hemskärmen och låsskärmen.
 • Uppdrag: tryck på flaggan och hitta rätt vagn på kartan. Konfetti ingår!
@@ -149,6 +150,7 @@ Vehicle positions are estimates along schematic routes. When live data is unavai
 
 ### What's New in the next version (draft)
 ```
+• New map of Gothenburg's express buses, X1 to X90 and the airport bus. Stops they serve have a button to open it.
 • Service disruptions: see on the map and the departure board when traffic is affected.
 • Widget: the next departure from your favourite stop, on your Home Screen and Lock Screen.
 • Missions: tap the flag and find the right vehicle on the map. Confetti included!

@@ -263,6 +263,7 @@ final class AppModell {
     private var kandaOmraden: [OmradeVal] = [
         OmradeVal(nyckel: "goteborg", namn: "Göteborg, spårvagnar"),
         OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, buss och båt"),
+        OmradeVal(nyckel: OmradeVal.express, namn: "Göteborg, expressbussar"),
         OmradeVal(nyckel: "tag", namn: "Tåg i Västra Götaland"),
         OmradeVal(nyckel: "kungsbacka", namn: "Kungsbacka"),
     ]
@@ -675,6 +676,23 @@ final class AppModell {
         let svar = await Server.hitta(fraga)
         hittaCache[nyckel] = svar
         return svar
+    }
+
+    /// Om expressbussarna, som har en egen karta, stannar vid hållplatsen.
+    /// Servern jämför numret, så att en hållplats med samma namn på en annan ort inte räknas.
+    func harExpress(_ namn: String) async -> Bool {
+        guard omrade != OmradeVal.express else { return false }
+        let nyckel = "\(namn)|\(omrade)|samma"
+        if let c = hittaCache[nyckel] { return c.contains { $0.nyckel == OmradeVal.express } }
+        let svar = await Server.hitta(["hallplats": namn, "exkl": omrade, "samma": "1"])
+        // Ett tomt svar kan vara ett avbrott i nätet och sparas inte.
+        if !svar.isEmpty { hittaCache[nyckel] = svar }
+        return svar.contains { $0.nyckel == OmradeVal.express }
+    }
+
+    func bytTillExpress(_ namn: String) {
+        vantandeHallplats = (omrade: OmradeVal.express, namn: namn)
+        omrade = OmradeVal.express
     }
 
     func bytaTillHallplats(_ namn: String, slag: Fordonstyp?) async {

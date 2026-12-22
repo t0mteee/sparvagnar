@@ -22,7 +22,7 @@ import math
 import re
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 arg = argparse.ArgumentParser()
@@ -296,8 +296,9 @@ for nid, f in noder.items():
     x, y = till_svg(*f["geometry"]["coordinates"])
     kanter_ = ut_fran[nid]
     halv = max((a_ * (LB + MR) / 2 for a_ in kanter_), default=LB)
-    linjer_vid = {l["label"] for k in octi["features"] if k["geometry"]["type"] != "Point"
-                  and nid in (k["properties"]["from"], k["properties"]["to"]) for l in k["properties"].get("lines", [])}
+    # Linjerna vid noden, och hur många av nodens kanter var och en har.
+    linjer_vid = Counter(l["label"] for k in octi["features"] if k["geometry"]["type"] != "Point"
+                         and nid in (k["properties"]["from"], k["properties"]["to"]) for l in k["properties"].get("lines", []))
     nod_info[nid] = {"namn": namn_, "x": x, "y": y, "grad": len(kanter_), "halv": halv, "linjer": linjer_vid}
 
 # De stora bytespunkterna ritas som en vit cirkel över korsningen, som på en
@@ -348,7 +349,9 @@ for nid, n in nod_info.items():
     for linje in sorted(n["linjer"]):
         g = grafer.get(linje)
         if g and (linje, n["namn"]) in stannar:
-            i = narmast(g, (n["x"], n["y"]), maxd=n["halv"] + LB + (6 if n["grad"] >= 3 else 0))
+            # Där linjen slutar medan en annan går vidare slutar den en bit före noden.
+            slutar = n["grad"] > 1 and n["linjer"][linje] == 1
+            i = narmast(g, (n["x"], n["y"]), maxd=n["halv"] + LB + (6 if n["grad"] >= 3 or slutar else 0))
             if i is not None:
                 egna.append((linje, g["pts"][i], n["namn"]))
     prickar += egna

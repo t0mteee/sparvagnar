@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 
-from realtid import API, Vasttrafik
+from realtid import API, Vasttrafik, rensa
 
 VAGAR = ("/api/platser", "/api/resa", "/api/resa/detaljer")
 CACHE_S = {"platser": 3600, "nara": 600, "resa": 30, "detaljer": 30}
@@ -101,7 +101,7 @@ def _fard(ben):
         "text": _farg(linje.get("foregroundColor")) or "#ffffff",
         "kant": _farg(linje.get("borderColor")),
         "slag": SLAG.get(linje.get("transportMode"), linje.get("transportMode") or ""),
-        "mot": sj.get("direction") or "",
+        "mot": rensa(sj.get("direction")),
         "fran": fran, "till": till,
         "minuter": ben.get("estimatedDurationInMinutes") or ben.get("plannedDurationInMinutes")
         or _minuter(fran["tid"], till["tid"]),

@@ -47,18 +47,20 @@ class Vasttrafik:
         with self._lock:
             self.token, self.giltig = None, 0
 
-    def positioner(self, rutor, lagen):
+    def positioner(self, rutor, lagen, linjer=()):
         """Fordonen i rutorna (syd, väst, nord, öst), av slagen i lagen (tram, bus, ferry, train).
 
-        Ett anrop ger högst 200 fordon. Kommer det så många delas rutan i fyra
-        och hämtas igen, högst två gånger om, så att inga fordon tappas.
+        Med linjer bara de linjerna. Ett anrop ger högst 200 fordon. Kommer det
+        så många delas rutan i fyra och hämtas igen, högst två gånger om, så att
+        inga fordon tappas.
         """
         vagnar = {}
         rutor = [(r, 0) for r in rutor]
         while rutor:
             (lat1, lon1, lat2, lon2), djup = rutor.pop()
             q = urllib.parse.urlencode({"lowerLeftLat": lat1, "lowerLeftLong": lon1, "upperRightLat": lat2,
-                                        "upperRightLong": lon2, "transportModes": lagen, "limit": 200}, doseq=True)
+                                        "upperRightLong": lon2, "transportModes": lagen, "lineDesignations": list(linjer),
+                                        "limit": 200}, doseq=True)
             req = urllib.request.Request(f"{API}/pr/v4/positions?{q}",
                                          headers={"Authorization": f"Bearer {self._token()}"})
             try:
@@ -77,8 +79,20 @@ class Vasttrafik:
         return list(vagnar.values())
 
 
+def rensa(skylt):
+    """Bussarnas skylt i realtiden har ofta ", Påstigning fram" efter målet."""
+    return ", ".join(d for d in (skylt or "").split(", ") if not d.startswith("Påstigning"))
+
+
 def _norm(skylt):
-    return skylt.lower().split(" via ")[0].split(",")[0].strip()
+    """Skyltens slutmål. Regionbussarna har Göteborg först, som "Göteborg, Mölnlycke"."""
+    delar = [d for d in rensa(skylt).lower().split(", ") if not d.startswith("ersätter")]
+    return delar[-1].split(" via ")[0].strip() if delar else ""
+
+
+def _liknar(skylt, andra):
+    """Skylten kan vara kortare än turens, som "Göteborg" för "Göteborg Central"."""
+    return bool(skylt) and any(a.startswith(skylt) or skylt.startswith(a) for a in andra if a)
 
 
 def _projicera(form, p, fran=None, till=None):
@@ -119,14 +133,22 @@ def _plats_vid(stopp, t):
     return stopp[-1][3]
 
 
+SLAG = {"bus": "buss", "tram": "sparvagn", "train": "tag", "ferry": "bat"}
+
+
 class Matchning:
-    def __init__(self, dag, id=None):
+    def __init__(self, dag, id=None, bara=None):
         self.dag, self.id = dag, id     # id skickas med positionerna, se satt_dag i server.py
+        self.bara = bara                # områdets val av linjer, se omraden.py
         self.per_linje = {}
         for i, t in enumerate(dag["turer"]):
             self.per_linje.setdefault(t["linje"], []).append(i)
         self.tag = [i for i, t in enumerate(dag["turer"]) if dag.get("typer", {}).get(t["linje"]) == "tag"]
         self.bat = [i for i, t in enumerate(dag["turer"]) if dag.get("typer", {}).get(t["linje"]) == "bat"]
+        # Skylten kan bytas på vägen: "Göteborg" fram till centrum, sedan "Kungälv".
+        self.skyltar = [([_norm(s) for s in t["skyltar"]],
+                         [s.lower().split(" via ")[1].strip() for s in t["skyltar"] if " via " in s.lower()])
+                        for t in dag["turer"]]
         self.koppling = {}  # detailsReference -> turindex
 
     def _kandidat(self, i, p, nu, skylt, forra):
@@ -144,12 +166,11 @@ class Matchning:
             return None
         # En vagn med en skylt som ingen tur i tidtabellen har (till exempel vid en
         # omledning) får inte kopplas till en tur åt andra hållet med stor försening.
-        # Skylten kan vara kortare än turens, som "Göteborg" för "Göteborg Central".
-        t_skylt = _norm(t["skylt"])
-        samma_skylt = skylt == t_skylt or bool(skylt and t_skylt) and (t_skylt.startswith(skylt) or skylt.startswith(t_skylt))
-        if not samma_skylt and abs(forsening) > ANNAN_SKYLT:
+        mal, via = self.skyltar[i]
+        straff = 0 if _liknar(skylt, mal) else 300 if _liknar(skylt, via) else 900
+        if straff == 900 and abs(forsening) > ANNAN_SKYLT:
             return None
-        poang = abs(forsening) + avst * 2 + (0 if samma_skylt else 900)
+        poang = abs(forsening) + avst * 2 + straff
         if forra == i:
             poang -= 600
         return poang, forsening
@@ -165,9 +186,15 @@ class Matchning:
                 kvar.append(v)
         return kvar
 
+    def _hor_hit(self, v):
+        """Om linjen är en av kartans. I samma ruta kör också andra linjer, som
+        regionbussarna i Göteborg, som finns på grannkommunernas kartor."""
+        slag = SLAG.get(v["line"].get("transportMode"))
+        return self.bara is None or slag is None or self.bara(v["line"]["name"], slag)
+
     def matcha(self, vagnar, nu):
         """Kopplar vagnarna till turer. nu är sekunder efter dagens midnatt."""
-        vagnar = self._utan_dubbletter(vagnar)
+        vagnar = self._utan_dubbletter([v for v in vagnar if self._hor_hit(v)])
         forslag = []
         for v in vagnar:
             p = meter(v["latitude"], v["longitude"])
@@ -191,7 +218,7 @@ class Matchning:
         for v in vagnar:
             ref = v["detailsReference"]
             post = {"ref": hashlib.sha1(ref.encode()).hexdigest()[:12], "l": v["line"]["name"],
-                    "m": v.get("direction", "")}
+                    "m": rensa(v.get("direction"))}
             if ref in vald:
                 post["tur"], post["f"] = vald[ref][0], round(vald[ref][1])
                 post["l"] = self.dag["turer"][vald[ref][0]]["linje"]

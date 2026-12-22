@@ -1,0 +1,46 @@
+{
+ "FLYG": {
+  "backgroundColor": "#469990",
+  "foregroundColor": "#ffffff"
+ },
+ "X1": {
+  "backgroundColor": "#911eb4",
+  "foregroundColor": "#ffffff"
+ },
+ "X2": {
+  "backgroundColor": "#ffe119",
+  "foregroundColor": "#0b1016"
+ },
+ "X3": {
+  "backgroundColor": "#f032e6",
+  "foregroundColor": "#ffffff"
+ },
+ "X4": {
+  "backgroundColor": "#4363d8",
+  "foregroundColor": "#ffffff"
+ },
+ "X5": {
+  "backgroundColor": "#800000",
+  "foregroundColor": "#ffffff"
+ },
+ "X6": {
+  "backgroundColor": "#e6194b",
+  "foregroundColor": "#ffffff"
+ },
+ "X76": {
+  "backgroundColor": "#9a6324",
+  "foregroundColor": "#ffffff"
+ },
+ "X77": {
+  "backgroundColor": "#3cb44b",
+  "foregroundColor": "#ffffff"
+ },
+ "X8": {
+  "backgroundColor": "#42d4f4",
+  "foregroundColor": "#0b1016"
+ },
+ "X90": {
+  "backgroundColor": "#f58231",
+  "foregroundColor": "#0b1016"
+ }
+}

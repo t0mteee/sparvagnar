@@ -4,7 +4,9 @@ ruta (syd, väst, nord, öst) avgränsar området; turer som går ut ur den
 ritas bara inom den. Utan ruta tas linjerna med i sin helhet. positioner är
 rutorna Västtrafiks positioner hämtas för; ett anrop ger högst 200 fordon, och
 får en ruta fler delas den (realtid.py). bara(linjenamn, typ, om) väljer linjer
-när området inte ska ha alla av sina slag. Rutorna följer ungefär kommunerna.
+när området inte ska ha alla av sina slag; fordon på andra linjer visas inte
+heller. egna_linjer hämtar bara positionerna för linjerna i tidtabellen, när
+de är få i en stor ruta. Rutorna följer ungefär kommunerna.
 
 Ordningen är ordningen i menyn på sidan och i appen.
 """
@@ -18,11 +20,16 @@ BUSS_BAT = tidtabell.BUSS | tidtabell.BAT
 
 def stadsbuss(namn, typ, om=""):
     """Göteborgs egna bussar (16–99) och båtarna. Regionbussarna med tre
-    siffror och X-linjerna hör till grannkommunerna, och E-linjerna (som 4E)
-    ersätter spårvagnar bara en tid. Bussen som ersätter Västtåget 86 heter
-    också 86 och skulle annars ritas som stadsbussen 86."""
+    siffror hör till grannkommunerna, X-linjerna har en egen karta, och
+    E-linjerna (som 4E) ersätter spårvagnar bara en tid. Bussen som ersätter
+    Västtåget 86 heter också 86 och skulle annars ritas som stadsbussen 86."""
     return typ != "buss" or (bool(re.fullmatch(r"\d+", namn)) and 16 <= int(namn) <= 99
                              and not om.startswith("Ersätter"))
+
+
+def expressbuss(namn, typ, om=""):
+    """Expressbussarna genom Göteborg (X1, X2 och så vidare) och flygbussen."""
+    return typ == "buss" and bool(re.fullmatch(r"X\d+|FLYG", namn))
 
 
 def inte_skolbuss(namn, typ, om=""):
@@ -50,6 +57,19 @@ OMRADEN = {
                                  (57.58, 11.72, 57.86, 12.15), BUSS_BAT, ("bus", "ferry"), bara=stadsbuss),
                           positioner=[(57.58, 11.72, 57.72, 11.95), (57.72, 11.72, 57.86, 11.95),
                                       (57.58, 11.95, 57.72, 12.15), (57.72, 11.95, 57.86, 12.15)]),
+    # Expressbussarna går tvärs genom stan och ut i grannkommunerna, så de ritas
+    # i sin helhet (ingen ruta). De är få bland alla bussar där, så positionerna
+    # hämtas bara för kartans egna linjer: då räcker ett anrop.
+    "goteborg-express": {
+        "namn": "Göteborg, expressbussar",
+        "layout": "layout/goteborg-express",
+        "typer": tidtabell.BUSS,
+        "ruta": None,
+        "positioner": [(57.48, 11.65, 57.92, 12.40)],
+        "lagen": ["bus"],
+        "bara": expressbuss,
+        "egna_linjer": True,
+    },
     # Pendel- och regiontåg i hela Västra Götaland på en gemensam karta.
     "tag": dict(omrade("Tåg i Västra Götaland", "layout/tag",
                        (57.25, 11.20, 59.10, 14.30), tidtabell.TAG, ("train",), bara=None),

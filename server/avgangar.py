@@ -12,6 +12,7 @@ import threading
 import time
 from datetime import datetime
 
+from realtid import rensa
 from tidtabell import TAGNAMN
 
 SPANN = 240              # så många minuter framåt frågas Västtrafik om
@@ -30,11 +31,6 @@ def _epok(s):
         return datetime.fromisoformat(re.sub(r"\.\d+", "", s).replace("Z", "+00:00")).timestamp()
     except (TypeError, ValueError):
         return None
-
-
-def rensa(skylt):
-    """Bussarnas skylt i realtiden har ofta ", Påstigning fram" efter målet."""
-    return ", ".join(d for d in (skylt or "").split(", ") if not d.startswith("Påstigning"))
 
 
 def forenkla(r):

@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 # Höjs när bygg_dag ändras, så att servern inte använder en gammal dagsfil.
-VERSION = 7
+VERSION = 8
 SPARVAGN = {"0"} | {str(t) for t in range(900, 907)}
 BUSS = {"3"} | {str(t) for t in range(700, 717)}
 TAG = {"2"} | {str(t) for t in range(100, 118)}
@@ -94,7 +94,7 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
 
     Returnerar {"dag", "version", "turer", "former", "stationer", "typer", "vilande", "linje_id",
     "hpl_id"} där varje tur är
-    {"linje", "mot", "skylt", "form", "stopp": [(namn, ankomst, avgång, avstånd)], "inne": [bool]}.
+    {"linje", "mot", "skyltar", "form", "stopp": [(namn, ankomst, avgång, avstånd)], "inne": [bool]}.
     vilande är linjerna som stannar i området någon av de kommande sju dagarna
     men inte idag, som linjer som bara kör på vardagar, med sina slag.
     linje_id och hpl_id är Västtrafiks nummer på områdets linjer och hållplatser,
@@ -180,7 +180,8 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
             if a[-1][2] + forskj < 0:  # gårdagens tur som slutade före midnatt
                 continue
             resultat.append({
-                "linje": linje[rid], "mot": a[-1][1], "skylt": a[0][5] or a[-1][1], "form": form,
+                "linje": linje[rid], "mot": a[-1][1], "form": form,
+                "skyltar": list(dict.fromkeys(x[5] for x in a if x[5])) or [a[-1][1]],
                 "stopp": [(n, ank + forskj, avg + forskj, d) for _, n, ank, avg, d, *_ in a],
                 "inne": [x[6] for x in a],
             })

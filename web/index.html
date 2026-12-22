@@ -845,6 +845,12 @@ a { color: var(--signal); }
   // Områdets namn och fordonens namn i rubriken, flikarna och hjälptexten.
   // "bussar, tåg och båtar": orden för områdets slags fordon, ihopsatta.
   const lista = (ord, och) => ord.length < 2 ? ord.join("") : `${ord.slice(0, -1).join(", ")} ${och} ${ord[ord.length - 1]}`;
+  // Laddar om sidan med en annan karta, och med hållplatsen vald där om det är sagt.
+  function bytOmrade(nyckel, hallplats) {
+    spara("omrade", nyckel);
+    try { history.replaceState(null, "", "?" + new URLSearchParams({ omrade: nyckel, ...(hallplats && { hallplats }) })); } catch {}
+    location.reload();
+  }
   function satOmrade() {
     const typer = TYPER.filter(t => linjer.some(l => (l.typ || "sparvagn") === t)), o = i => typer.map(t => ORD_TYP[t][i]);
     ORDEN = typer.length ? { en: lista(o(0), "eller"), ental: lista(o(2), "eller"), flera: lista(o(1), "och"), inga: lista(o(1), "eller"), alla: lista(o(3), "och") }
@@ -876,10 +882,7 @@ a { color: var(--signal); }
         if (nyckel === D.omrade) b.setAttribute("aria-current", "page");
         b.onclick = () => {
           $("meny").hidden = true;
-          if (nyckel === D.omrade) return;
-          spara("omrade", nyckel);
-          try { history.replaceState(null, "", `?omrade=${encodeURIComponent(nyckel)}`); } catch {}
-          location.reload();
+          if (nyckel !== D.omrade) bytOmrade(nyckel);
         };
         $("meny-lista").appendChild(b);
       }
@@ -1556,6 +1559,20 @@ a { color: var(--signal); }
       + `<dl class="rader">${visarLive() && typeof valt.id === "string" ? `<dt>Läge</dt><dd>${forsening(f)}</dd>` : ""}<dt>Slutstation</dt><dd>${esc(D.namn[tur.stopp[tur.stopp.length - 1]])} <span class="tidsiffra">${tid(tur.slut + f)}</span></dd></dl>`;
   }
 
+  // Om expressbussarna, som har en egen karta, stannar vid hållplatsen. Svaret
+  // kommer en stund efter att man har valt den; då får kortet en knapp till.
+  const EXPRESS = "goteborg-express", expressVid = new Map();
+  function harExpress(namn) {
+    if (!expressVid.has(namn)) {
+      expressVid.set(namn, false);
+      if (D.omrade !== EXPRESS && (D.omraden || []).some(o => o[0] === EXPRESS))
+        fetch("api/hitta?" + new URLSearchParams({ hallplats: namn, exkl: D.omrade, samma: 1 })).then(r => r.ok ? r.json() : Promise.reject())
+          .then(s => expressVid.set(namn, s.omraden.some(o => o[0] === EXPRESS)))
+          .catch(() => setTimeout(() => expressVid.delete(namn), 30000));
+    }
+    return expressVid.get(namn);
+  }
+
   // Avgångstavla för en hållplats.
   function visaTavla(t) {
     const namn = valt.namn, alla = [];
@@ -1583,10 +1600,12 @@ a { color: var(--signal); }
       $("res-hit").onclick = () => window.Resa?.hallplats(namn, true, g[1], g[2]);
     }
     const vald = document.activeElement?.closest?.("#k-innehall [data-n]")?.dataset.n;
-    const nytt = sattHtml("k-innehall", varningar(storHpl(namn)) + (lista.length ? `${snart.length ? "" : `<p class="tom">Inga avgångar den närmaste timmen. Sedan går:</p>`}<ul class="tavla">${lista.map((a, n) =>
+    const express = harExpress(namn) ? `<div class="knapprad"><button id="till-express">Se expressbussarna härifrån</button></div>` : "";
+    const nytt = sattHtml("k-innehall", varningar(storHpl(namn)) + express + (lista.length ? `${snart.length ? "" : `<p class="tom">Inga avgångar den närmaste timmen. Sedan går:</p>`}<ul class="tavla">${lista.map((a, n) =>
       `<li data-n="${n}" role="button" tabindex="0" aria-label="${esc([`${linjeOrd(linjer[a.tur.linje])} mot ${D.namn[a.tur.mot]}`, a.avg - t > 1200 ? `klockan ${tid(a.avg)}` : a.avg - t < 30 ? "nu" : `om ${omMin(a.avg, t)}`, a.f > 120 ? senOrd(a.f) : ""].filter(Boolean).join(", "))}">${bricka(linjer[a.tur.linje], true)}<span class="mot">${esc(D.namn[a.tur.mot])}</span>`
       + `<span class="om${a.avg - t < 60 ? " nu" : ""}">${a.avg - t > 1200 ? tid(a.avg) : omMin(a.avg, t)}${a.f > 120 ? ` <span class="sen">+${Math.round(a.f / 60)}</span>` : ""}</span></li>`).join("")}</ul>`
       : `<p class="tom">${tysta.includes(namn) ? `Inga ${ORDEN.inga} stannar här idag. Därför är hållplatsen grå på kartan.` : filt.typer.size || filt.linjer.size ? "Inga fler avgångar idag för det du har valt i tratten." : "Inga fler avgångar idag."}</p>`));
+    if (nytt && express) $("till-express").onclick = () => bytOmrade(EXPRESS, namn);
     if (nytt && vald) $("k-innehall").querySelector(`[data-n="${vald}"]`)?.focus();
     if (nytt) $("k-innehall").querySelectorAll(".tavla li").forEach(li => li.onclick = () => {
       const a = lista[+li.dataset.n];
@@ -1824,6 +1843,14 @@ a { color: var(--signal); }
   }
 
   storlek(); knappar(); hamtaLive(); requestAnimationFrame(rita);
+
+  // Hållplatsen man kom från på en annan karta.
+  const hit = new URLSearchParams(location.search).get("hallplats");
+  if (hit) {
+    const s = stationer.find(x => x.namn === hit);
+    if (s) { valj({ typ: "hpl", namn: hit }); flygTill([s.x - 90, s.y - 90, s.x + 90, s.y + 90], 1.2); }
+    try { history.replaceState(null, "", "?" + Q); } catch {}
+  }
 })();
 </script>
 <script src="resa.js"></script>

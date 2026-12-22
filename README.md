@@ -2,8 +2,8 @@
 
 Göteborgs alla spårvagnar i rörelse på en schematisk linjekarta: raka linjer,
 45°-vinklar, prickar som glider mellan hållplatserna i takt med verkligheten.
-En meny byter till Göteborgs bussar och båtar, till tågen i hela Västra
-Götaland, eller till bussarna och tågen i någon av de andra kommunerna i
+En meny byter till Göteborgs bussar och båtar, till expressbussarna, till
+tågen i hela Västra Götaland, eller till bussarna och tågen i någon av de andra kommunerna i
 Västtrafiks område, var och en på sin egen karta. Ett filter
 väljer vilka slags fordon och vilka linjer som syns.
 Körs i Docker på en hemmaserver och nås på http://localhost:8125.
@@ -92,7 +92,9 @@ Servern (`server/`) är Python med bara standardbiblioteket:
   bytet vid midnatt går på en gång.
 - `realtid.py` hämtar positionerna och kopplar varje vagn till sin tur: samma
   linje och skylt, och den tur där positionen ligger längs spåret närmast i
-  tid. Skillnaden blir vagnens försening.
+  tid. Skillnaden blir vagnens försening. Regionbussarna byter skylt på vägen,
+  från "Göteborg" till "Kungälv", så turen har alla sina skyltar, och av
+  bussens "Göteborg, Kungälv" räknas det sista målet.
 - `server.py` serverar sidan (`web/index.html`), områdets karta och
   API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta`,
   `/api/storningar`, `/api/avgangar` och `/api/status`. Sidan, kartan och
@@ -162,7 +164,8 @@ hållplatser räknas som hela linjens och får inga trianglar.
 Sidan visar varje vagn som sin tur, förskjuten med förseningen. Ändras
 förseningen glider vagnen ikapp eller stannar en stund, men backar aldrig.
 Vagnar som inte går att koppla till en tur visas som en ring vid närmaste
-hållplats.
+hållplats. Fordon på linjer som kartan inte har, som regionbussarna genom
+Göteborg, visas inte alls; de finns på sin egen karta.
 
 ## Linjekartan
 
@@ -234,7 +237,8 @@ tar -C /g -xf - && gtfs2graph /g'`.
 ### Områdena
 
 Varje område är en kommun (eller två som hänger ihop) och har sin egen
-karta. Undantaget är `tag`, tågen i hela Västra Götaland på en karta. Rutorna
+karta. Undantagen är `tag`, tågen i hela Västra Götaland på en karta, och
+`goteborg-express`, som följer expressbussarna hela vägen. Rutorna
 i `server/omraden.py` följer ungefär kommungränserna. En linje som går ut ur
 rutan ritas bara inom den.
 
@@ -242,6 +246,7 @@ rutan ritas bara inom den.
 | --- | --- | --- | --- | --- |
 | `goteborg` | Göteborg | spårvagnar | 0.55 | se ovan |
 | `goteborg-buss` | Göteborg, buss och båt | bussar 16–99, båtar | 0.55 | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
+| `goteborg-express` | Göteborg, expressbussar | bussar X1–X90, flygbussen | 0.55 (57.7071 11.9689), `topo -d 120` | Nils Ericson Terminalen, Korsvägen, Hjalmar Brantingsplatsen, Frölunda Torg, Svingeln |
 | `tag` | Tåg i Västra Götaland | tåg | inte antecknad | Göteborg Central, Mölndal station, Kungsbacka station, Alingsås station, Borås central, Herrljunga station, Falköping resecentrum, Skövde resecentrum (tåg), Trollhättan resecentrum, Öxnered station, Uddevalla central |
 | `kungsbacka` | Kungsbacka | bussar och tåg | 0.6 | Kungsbacka station |
 | `molndal` | Mölndal och Härryda | bussar och tåg | 0.6 | Mölndals bro, Mölnlycke resecentrum |
@@ -261,10 +266,19 @@ eftersom de bara kör skoldagar.
 Göteborgs bussar har en egen karta i stället för att ritas på
 spårvagnskartan. Spårvagnskartan har 12 linjer; med stadsbussarna blir det
 över 60, och knippena genom centrum blir då så breda att spårvagnarna
-försvinner i dem. Regionbussarna (tre siffror) och X-linjerna kör till
-grannkommunerna och syns på deras kartor, och E-linjerna ersätter spårvagnar
-en tid och ritas inte. Båtarna i älven och skärgården kommer med, eftersom de
-hör till samma resor. Tågen finns på tågkartan.
+försvinner i dem. Regionbussarna (tre siffror) kör till grannkommunerna och
+syns på deras kartor, och E-linjerna ersätter spårvagnar en tid och ritas
+inte. Båtarna i älven och skärgården kommer med, eftersom de hör till samma
+resor. Tågen finns på tågkartan.
+
+Expressbussarna (X-linjerna och flygbussen) kör tvärs genom Göteborg och långt
+utanför, och har en egen karta. Positionerna hämtas där bara för de linjerna
+(`egna_linjer` i `server/omraden.py`), eftersom rutan är stor. Stannar de vid
+en hållplats på en annan karta har hållplatsens kort en knapp dit:
+`/api/hitta?hallplats=&exkl=&samma=1` ger kartorna med samma hållplats, efter
+Västtrafiks nummer och inte bara namnet. Adressen
+`?omrade=<omr>&hallplats=<namn>` öppnar en karta med hållplatsen vald. X5 är
+ritad som den går från den 11 januari 2027.
 
 Tågen har linjenummer som också finns bland bussarna (som 82), och linjerna
 skiljs åt på namnet. Bara tågkartan visar därför numren. På kartor med både
@@ -286,7 +300,9 @@ sådana turer lånar en annan linjes väg mellan samma hållplatser.
 centrum får färre små korsningar; längre avstånd slår ihop riktiga
 hållplatser. `forstora_centrum.py` förstorar centrum och krymper förorterna
 innan kartan görs schematisk, som på en klassisk linjekarta.
-`jamna_avstand.py` sprider ut hållplatserna jämnt mellan korsningarna.
+`jamna_avstand.py` sprider ut hållplatserna jämnt mellan korsningarna och tar
+bort stumpar där en linje slutar utan hållplats, som en vändslinga. De andra
+kartorna byggdes innan den gjorde det; bygg inte om dem utan att titta efter.
 
 `bygg_layout.py` ritar linjerna med transitmap och lägger sedan till det som
 gör den till en linjekarta: en vit prick på varje linje som stannar, ihopbunden

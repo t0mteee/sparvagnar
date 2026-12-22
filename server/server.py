@@ -10,12 +10,13 @@ serversidan. Bara standardbiblioteket, ingen pip.
   GET /api/live?omrade=     senaste positionerna, kopplade till turerna
   GET /api/storningar?omrade=   trafikstörningarna som gäller nu (se storning.py)
   GET /api/avgangar?omrade=&hallplats=   nästa avgångar, för appens widget (se avgangar.py)
+  GET /api/hitta?hallplats=  andra kartor med hållplatsen (samma=1: med samma nummer), eller ?lat=&lon=
   GET /api/status           vad servern håller på med, per område
   GET /api/karta?omrade=    kartan som vektordata, för appen (se vektor.py)
   GET /api/platser, /api/resa, /api/resa/detaljer   reseplanering (se resa.py)
 
 omrade är en nyckel i omraden.py: goteborg (spårvagnarna, standard),
-goteborg-buss, kungsbacka, boras och så vidare. Tidtabellen hämtas från
+goteborg-buss, goteborg-express, kungsbacka och så vidare. Tidtabellen hämtas från
 Trafiklab högst en gång per dygn, och morgondagens turer räknas fram sent på
 kvällen så att de finns vid midnatt.
 Positionerna hämtas var 5:e sekund, men bara för områden som någon har öppna,
@@ -257,7 +258,7 @@ def satt_dag(omr, idag):
     summa = hashlib.sha1(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:10]
     k["id"] = f"{idag.isoformat()}-{summa}"
     klient = gzip.compress(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode())
-    matchning = realtid.Matchning(d, k["id"])
+    matchning = realtid.Matchning(d, k["id"], omr.conf.get("bara"))
     with lager:
         omr.dag, omr.dag_id, omr.klient, omr.matchning = d, k["id"], klient, matchning
         omr.linjer = {l["namn"]: l for l in k["vilande"] + k["linjer"]}
@@ -336,7 +337,8 @@ def realtid_loop():
     def uppdatera(omr, matchning):
         start = time.time()
         try:
-            vagnar = VT.positioner(omr.conf["positioner"], omr.conf["lagen"])
+            linjer = sorted(set(matchning.dag["linje_id"].values())) if omr.conf.get("egna_linjer") else ()
+            vagnar = VT.positioner(omr.conf["positioner"], omr.conf["lagen"], linjer)
             nu = sekunder_in(matchning.dag["dag"], tidtabell.stockholm_nu())
             ut = matchning.matcha(vagnar, nu)
             with lager:
@@ -457,9 +459,16 @@ def hitta_omraden(fraga):
         slag = f.get("slag", "")
         if not namn:
             return 200, {"omraden": []}
+        # Samma namn finns på flera orter. Med samma=1 ska det vara samma hållplats
+        # som på kartan exkl, med Västtrafiks nummer.
+        nummer = None
+        if "samma" in f:
+            with lager:
+                dagar = {k: o.dag["hpl_id"] if o.dag else {} for k, o in OMR.items()}
+            nummer = {g for g, n in dagar.get(exkl, {}).items() if n == namn}
         traffar = []
         for idx, (k, o) in enumerate(OMR.items()):
-            if k == exkl:
+            if k == exkl or nummer is not None and not any(dagar[k].get(g) == namn for g in nummer):
                 continue
             if namn in o.station_namn or kort in o.station_namn:
                 prio = 0 if (not slag or slag in o.slag) else 1
