@@ -2,9 +2,10 @@
 
 Göteborgs alla spårvagnar i rörelse på en schematisk linjekarta: raka linjer,
 45°-vinklar, prickar som glider mellan hållplatserna i takt med verkligheten.
-En meny byter till Göteborgs bussar och båtar, eller till bussarna och tågen i
-någon av de andra kommunerna i Västtrafiks område, var och en på sin egen
-karta. Ett filter väljer vilka slags fordon och vilka linjer som syns.
+En meny byter till Göteborgs bussar, båtar och tåg, till tågen i hela Västra
+Götaland, eller till bussarna och tågen i någon av de andra kommunerna i
+Västtrafiks område, var och en på sin egen karta. Ett filter
+väljer vilka slags fordon och vilka linjer som syns.
 Körs i Docker på en hemmaserver och nås på http://localhost:8125.
 
 ## Faser
@@ -50,7 +51,7 @@ hemmanätet på samma port med serverns namn. Namnet uppe till vänster öppnar
 listan över områden; `?omrade=kungsbacka` i adressen går direkt dit.
 
 På iPhone går sidan att lägga på hemskärmen (Dela, Lägg till på hemskärmen).
-Den öppnas då i helskärm som en egen app, med ikon och namnet Trafiken
+Den öppnas då i helskärm som en egen app, med ikon och namnet Vagnkollen
 (`web/manifest.webmanifest`, ikonerna ritas av `verktyg/rita_ikon.py`). Sidan
 sitter fast i fönstret och går inte att zooma utanför kartan, så att menyn
 längst ner inte kan hamna utanför skärmen. Har appen legat i bakgrunden mer
@@ -94,8 +95,8 @@ Servern (`server/`) är Python med bara standardbiblioteket:
   `/api/status`. Kartan och `/api/dag` skickar `ETag` och `Cache-Control` för
   snabb lokal cache, och realtiden hämtas parallellt per aktivt område.
 - `omraden.py` anger områdena: vilka slags fordon, rutan de avgränsas av,
-  vilka linjer och var kartan ligger (inklusive förberett `tag`-område för
-  en gemensam regiontågskarta när `layout/tag/` byggs med LOOM).
+  vilka linjer och var kartan ligger. Området `tag` är den gemensamma kartan
+  över pendel- och regiontågen.
 - `vektor.py` gör om kartan till vektordata för iOS-appen, på `/api/karta`.
 - `resa.py` planerar resor med Västtrafiks Planera Resa v4 (med cache och
   taktbegränsning per IP), se nedan.
@@ -198,13 +199,15 @@ tar -C /g -xf - && gtfs2graph /g'`.
 ### Områdena
 
 Varje område är en kommun (eller två som hänger ihop) och har sin egen
-karta. Rutorna i `server/omraden.py` följer ungefär kommungränserna. En linje
-som går ut ur rutan ritas bara inom den.
+karta. Undantaget är `tag`, tågen i hela Västra Götaland på en karta. Rutorna
+i `server/omraden.py` följer ungefär kommungränserna. En linje som går ut ur
+rutan ritas bara inom den.
 
 | Nyckel | Område | Fordon | Styrka | Bytespunkter |
 | --- | --- | --- | --- | --- |
 | `goteborg` | Göteborg | spårvagnar | 0.55 | se ovan |
-| `goteborg-buss` | Göteborg, bussar och båtar | bussar 16–99, båtar, tåg | 0.55 | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
+| `goteborg-buss` | Göteborg, buss, båt och tåg | bussar 16–99, båtar, tåg | 0.55 | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
+| `tag` | Tåg i Västra Götaland | tåg | inte antecknad | Göteborg Central, Mölndal station, Kungsbacka station, Alingsås station, Borås central, Herrljunga station, Falköping resecentrum, Skövde resecentrum (tåg), Trollhättan resecentrum, Öxnered station, Uddevalla central |
 | `kungsbacka` | Kungsbacka | bussar och tåg | 0.6 | Kungsbacka station |
 | `molndal` | Mölndal och Härryda | bussar och tåg | 0.6 | Mölndals bro, Mölnlycke resecentrum |
 | `partille` | Partille | bussar och tåg | 0.6 | Partille centrum |

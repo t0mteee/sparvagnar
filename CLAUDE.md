@@ -9,12 +9,13 @@ en Claude-session som kör i den här mappen på servern.
 - Fas 0–3 körs på servern. Fas 4 (kul och informativ för barn) är byggd:
   dag/natt, Åk med, avgångstavla, uppdrag, Visste du?, spårvagnsklocka.
   Efter git pull: docker compose restart sparvagnar (layouten läses vid start).
-- Tretton områden, i en meny på sidan och i appen: Göteborgs spårvagnar,
-  Göteborgs bussar och båtar, och bussar och tåg i Kungsbacka, Mölndal och
-  Härryda, Partille, Lerum, Kungälv, Alingsås, Borås, Trollhättan och
-  Vänersborg, Uddevalla, Lidköping och Skövde. Se `server/omraden.py` och
-  tabellen i README.md. Spårvagnarnas layout ligger i `layout/`, de andras i
-  `layout/<område>/`. Ett filter väljer slag av fordon och linjer.
+- Områdena väljs i en meny på sidan och i appen: Göteborgs spårvagnar,
+  Göteborgs bussar, båtar och tåg, tåg i Västra Götaland, och bussar och tåg
+  i Kungsbacka, Mölndal och Härryda, Partille, Lerum, Kungälv, Alingsås,
+  Borås, Trollhättan och Vänersborg, Uddevalla, Lidköping och Skövde. Se
+  `server/omraden.py` och tabellen i README.md. Spårvagnarnas layout ligger i
+  `layout/`, de andras i `layout/<område>/`. Ett filter väljer slag av fordon
+  och linjer.
 - Varje område bygger sin egen dagliga tidtabell ur samma GTFS-fil, ett i
   taget, ungefär en halv minut var.
 - iOS-appen (**Vagnkollen**) ligger i `ios/` (Swift, SwiftUI, XcodeGen) och
