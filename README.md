@@ -95,9 +95,10 @@ Servern (`server/`) är Python med bara standardbiblioteket:
   tid. Skillnaden blir vagnens försening.
 - `server.py` serverar sidan (`web/index.html`), områdets karta och
   API-anropen: `/api/dag`, `/api/live`, `/api/karta`, `/api/hitta`,
-  `/api/storningar`, `/api/avgangar` och `/api/status`. Sidan, kartan och `/api/dag` skickar `ETag`, så att de bara
-  hämtas om när de har ändrats, och realtiden hämtas parallellt per aktivt
-  område. Realtiden pekar ut turerna med deras nummer i dagens lista. Därför
+  `/api/storningar`, `/api/avgangar` och `/api/status`. Sidan, kartan och
+  `/api/dag` skickar `ETag`, så att de bara hämtas om när de har ändrats, och
+  realtiden hämtas parallellt per aktivt område. Typsnitten ligger i
+  `web/typsnitt/` med sina licenser, så att sidan inte hämtar något från andra. Realtiden pekar ut turerna med deras nummer i dagens lista. Därför
   har listan ett `id`, och `/api/live` säger vilken lista positionerna hör
   till (`dagid`) och vilken som gäller nu (`aktuell`). Skiljer de sig hämtar
   sidan och appen dagen på nytt. Felen i klartext står bara i `/api/status`

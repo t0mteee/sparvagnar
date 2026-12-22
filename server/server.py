@@ -65,6 +65,10 @@ STANDARD = "goteborg"
 # mappen kan hämtas.
 STATISKA = {"/manifest.webmanifest": "application/manifest+json", "/ikon-180.png": "image/png",
             "/ikon-192.png": "image/png", "/ikon-512.png": "image/png"}
+# Sidans typsnitt med sina licenser (SIL Open Font License).
+STATISKA |= {f"/typsnitt/{namn}.woff2": "font/woff2" for namn in (
+    "barlow-condensed-500", "barlow-condensed-600", "barlow-condensed-700", "martian-mono-400", "martian-mono-600")}
+STATISKA |= {f"/typsnitt/OFL-{namn}.txt": "text/plain; charset=utf-8" for namn in ("barlow-condensed", "martian-mono")}
 # Sidans kod. Läses per anrop, och webbläsaren frågar alltid om den har ändrats,
 # så att sidan och reseplaneringen aldrig är från olika versioner.
 KOD = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"),
@@ -535,7 +539,9 @@ class Handler(BaseHTTPRequestHandler):
             data = (ROT / "web" / fil).read_bytes()
             self.skicka(200, data, typ, cache="no-cache", etag=f'"{hashlib.sha1(data).hexdigest()[:12]}"')
         elif vag in STATISKA:
-            self.skicka(200, (ROT / "web" / vag[1:]).read_bytes(), STATISKA[vag], cache="max-age=86400")
+            # Typsnitten ändras aldrig utan nytt namn.
+            self.skicka(200, (ROT / "web" / vag[1:]).read_bytes(), STATISKA[vag],
+                        cache=f"max-age={86400 * (365 if vag.endswith('.woff2') else 1)}")
         elif vag == "/api/status":
             with lager:
                 self.json(200, {k: dict(o.status, tittare_for_s=round(time.time() - o.tittare) if o.tittare else None)

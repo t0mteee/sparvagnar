@@ -13,10 +13,15 @@
 <title>Vagnkollen – spårvagnar och bussar i Göteborg</title>
 <meta name="apple-itunes-app" content="app-id=6841187230">
 <meta name="description" content="Följ spårvagnar, bussar, tåg och båtar i Göteborg och Västsverige på Vagnkollens linjekarta. Se nästa avgång från din hållplats.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Martian+Mono:wght@400;600&display=swap">
+<link rel="preload" href="typsnitt/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Typsnitten ligger på servern (web/typsnitt/, öppen licens), så att sidan inte
+   hämtar något från någon annan. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: swap; src: url("typsnitt/barlow-condensed-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("typsnitt/barlow-condensed-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("typsnitt/barlow-condensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Martian Mono"; font-weight: 400; font-display: swap; src: url("typsnitt/martian-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "Martian Mono"; font-weight: 600; font-display: swap; src: url("typsnitt/martian-mono-600.woff2") format("woff2"); }
 /* Kartan fyller skärmen; instrumenten flyter ovanpå i hörnen.
    Natt: kontrollrum. Dag: ljust, som en tryckt linjekarta. */
 :root {
@@ -45,9 +50,9 @@ body {
 .app { position: fixed; inset: 0; overflow: hidden; }
 /* Knappar och paneler: dubbeltryck zoomar inte sidan (kartan har egen zoom). */
 .panel, .ikoner, button { touch-action: manipulation; }
-#karta { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+#karta { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 #karta.drar { cursor: grabbing; }
-#karta svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#karta svg { position: absolute; display: block; transform-origin: 0 0; will-change: transform; }
 #vagnar { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #karta:focus-visible { outline: 3px solid var(--signal); outline-offset: -3px; }
 /* Vagnarna och hållplatserna som knappar, för skärmläsare och tangentbord. De syns
@@ -1207,7 +1212,7 @@ a { color: var(--signal); }
     if (!forraB) { // första gången: centrala Göteborg, runt Brunnsparken, i bild
       Object.assign(vy, startvy());
     } else { vy.x += (forraB - bredd) / 2 / vy.k; vy.y += (forraH - hojd) / 2 / vy.k; }
-    tillampa();
+    ritad = null; tillampa();
   }
   function startvy() {
     // Annars den största bytespunkten.
@@ -1220,9 +1225,31 @@ a { color: var(--signal); }
     const k = Math.max(minK, lasbar, Math.min(bredd, hojd) / (W * 0.5));
     return { k, x: bp.x - bredd / 2 / k, y: bp.y - hojd / 2 / k };
   }
+  // Att rita om linjekartan är tungt för en äldre telefon. Därför ritas den en bit
+  // utanför skärmen, och medan man drar, nyper eller åker med flyttas och skalas
+  // bara den färdiga bilden. Den ritas om när man har stannat, eller när man har
+  // hunnit utanför det som är ritat eller zoomat så mycket att den blir suddig.
+  const KANT = 0.25;            // så stor del av skärmen som ritas utanför varje kant
+  let ritad = null, ritaOm = 0, skalad = 0;
   function tillampa() {
     vy.k = Math.max(minK, Math.min(minK * 40, vy.k));
-    svg.setAttribute("viewBox", `${vy.x} ${vy.y} ${bredd / vy.k} ${hojd / vy.k}`);
+    const nuMs = performance.now();
+    if (ritad && vy.k !== ritad.senastK) { ritad.senastK = vy.k; skalad = nuMs; }
+    const q = ritad ? vy.k / ritad.k : 1;
+    const tx = ritad ? (ritad.x - vy.x) * vy.k - KANT * bredd * q : 0, ty = ritad ? (ritad.y - vy.y) * vy.k - KANT * hojd * q : 0;
+    const racker = ritad && q > 0.6 && q < 1.7 && tx <= 0 && ty <= 0
+      && tx + q * (1 + 2 * KANT) * bredd >= bredd && ty + q * (1 + 2 * KANT) * hojd >= hojd;
+    clearTimeout(ritaOm);
+    if (!racker || (q !== 1 && nuMs - skalad > 140)) { ritaKartan(); return; }
+    svg.style.transform = `translate(${tx}px, ${ty}px) scale(${q})`;
+    ritaOm = setTimeout(ritaKartan, 140);
+  }
+  function ritaKartan() {
+    const b = (1 + 2 * KANT) * bredd, h = (1 + 2 * KANT) * hojd;
+    if (!ritad) { svg.style.width = b + "px"; svg.style.height = h + "px"; }
+    ritad = { x: vy.x, y: vy.y, k: vy.k, senastK: vy.k };
+    svg.setAttribute("viewBox", `${vy.x - KANT * bredd / vy.k} ${vy.y - KANT * hojd / vy.k} ${b / vy.k} ${h / vy.k}`);
+    svg.style.transform = `translate(${-KANT * bredd}px, ${-KANT * hojd}px)`;
   }
   function zooma(faktor, sx, sy) {
     const k2 = Math.max(minK, Math.min(minK * 40, vy.k * faktor));
@@ -1675,8 +1702,10 @@ a { color: var(--signal); }
     ctx.globalAlpha = 1;
     ritaMarken();
     if (konfetti.length) ritaKonfetti(dt);
-    klockEl.textContent = tidSek(t);
-    antalEl.textContent = lista.length;
+    // Skrivs bara när de har ändrats; annars räknar webbläsaren om sidan för varje bild.
+    const klockan = tidSek(t), antalet = String(lista.length);
+    if (klockEl.textContent !== klockan) klockEl.textContent = klockan;
+    if (antalEl.textContent !== antalet) antalEl.textContent = antalet;
     if (!drarTid) tidReglage.value = Math.floor(t);
     if (nuMs - senastKort > 250) {
       senastAntalPerLinje = new Map();
