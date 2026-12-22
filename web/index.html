@@ -49,6 +49,16 @@ body {
 #karta.drar { cursor: grabbing; }
 #karta svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #vagnar { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#karta:focus-visible { outline: 3px solid var(--signal); outline-offset: -3px; }
+/* Vagnarna och hållplatserna som knappar, för skärmläsare och tangentbord. De syns
+   bara när de har fokus, och ett finger eller en mus går rakt igenom till kartan. */
+#rost { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+#rost button {
+  position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; min-height: 0; padding: 0; overflow: hidden;
+  background: none; border: 0; border-radius: 50%; color: transparent; font-size: 1px;
+}
+#rost button:focus-visible { outline: 3px solid var(--signal); outline-offset: 0; box-shadow: 0 0 0 6px var(--bg); }
+#kort:focus-visible { outline: 2px solid var(--signal); }
 
 /* transitmaps karta, omfärgad efter temat */
 #karta .transit-edge-outline, #karta .inner-geom-outline { stroke: var(--kant) !important; }
@@ -332,8 +342,8 @@ a { color: var(--signal); }
 </head>
 <body>
 <div class="app">
-  <div id="karta" aria-label="Schematisk linjekarta">
-    <canvas id="vagnar"></canvas>
+  <div id="karta" role="application" tabindex="0" aria-label="Karta">
+    <canvas id="vagnar" aria-hidden="true"></canvas>
   </div>
 
   <header class="panel topp">
@@ -368,7 +378,7 @@ a { color: var(--signal); }
     </button>
   </nav>
 
-  <section class="panel kort" id="kort" hidden aria-labelledby="k-huvud">
+  <section class="panel kort" id="kort" hidden tabindex="-1" aria-labelledby="k-huvud">
     <button class="stang" id="stang" aria-label="Stäng">✕</button>
     <div class="huvud" id="k-huvud" aria-live="polite"></div>
     <div id="k-innehall"></div>
@@ -392,6 +402,8 @@ a { color: var(--signal); }
   </section>
 
   <div class="panel toast" id="toast" hidden role="status"></div>
+  <div class="dold" id="sagt" aria-live="polite"></div>
+  <div id="rost" role="group" aria-label="På kartan"></div>
 
   <section class="panel meny" id="meny" hidden role="dialog" aria-labelledby="meny-rubrik">
     <button class="stang" id="meny-stang" aria-label="Stäng">✕</button>
@@ -838,7 +850,7 @@ a { color: var(--signal); }
     $("rubrik").textContent = `${stor(ORDEN.flera)} i ${namn}`;
     document.documentElement.dataset.omrade = D.omrade || OMRADE;
     document.title = `Vagnkollen – ${namn}`;
-    karta.setAttribute("aria-label", `Schematisk linjekarta över ${ORDEN.flera} i ${namn}`);
+    karta.setAttribute("aria-label", `Karta över ${ORDEN.flera} i ${namn}. Flytta med pilarna, zooma med plus och minus.`);
     document.querySelectorAll(".ord-en").forEach(e => e.textContent = ORDEN.en);
     document.querySelectorAll(".ord-inga").forEach(e => e.textContent = ORDEN.inga);
     document.querySelectorAll(".ord-alla").forEach(e => e.textContent = stor(ORDEN.alla));
@@ -882,6 +894,7 @@ a { color: var(--signal); }
   const svg = karta.querySelector("svg");
   const ruta = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
   kartaFel = !(Math.abs(ruta[2] - W) <= 1 && Math.abs(ruta[3] - H) <= 1);
+  svg.setAttribute("aria-hidden", "true");
   svg.removeAttribute("width"); svg.removeAttribute("height");
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   // Vita och svarta linjer får en kant runt sig, lika tjock oavsett linjebredd.
@@ -1132,7 +1145,10 @@ a { color: var(--signal); }
     el.innerHTML = uppdrag.typ === "linje"
       ? `<span class="etikett">Uppdrag</span>Hitta ${nummer ? `${ett} på linje ` : ett.startsWith("ett") ? `${ett} med skylten ` : ""}${bricka(linjeFor(uppdrag.linje), true)} och tryck på ${ett.startsWith("ett") ? "det" : "den"}.`
       : `<span class="etikett">Uppdrag</span>Hitta ${uppdrag.linje ? ordLinje(uppdrag.linje)[0] : ORDEN.en} som är på väg till <b>${esc(uppdrag.namn)}</b>.`;
+    sag(el.innerText);
   }
+  // Säger något till den som har en skärmläsare.
+  function sag(text) { $("sagt").textContent = text; }
   function provaUppdrag(id, sx, sy) {
     if (!uppdrag) return;
     const vi = vagnInfo(id);
@@ -1315,11 +1331,108 @@ a { color: var(--signal); }
     stang();
   }
   function valj(v) {
+    // Den som går med tangentbordet i kortet är kvar där när det byter innehåll.
+    const ikort = kort.contains(document.activeElement);
     valt = v;
     if (v.typ !== "vagn" || folj !== v.id) folj = null;
     kort.hidden = false; visaKort(nu());
+    if (ikort && !kort.contains(document.activeElement)) kort.focus();
   }
-  function stang() { valt = null; folj = null; kort.hidden = true; }
+  function stang() {
+    // Stängs kortet med tangentbordet hamnar man där man var på kartan.
+    const ikort = !kort.hidden && kort.contains(document.activeElement);
+    valt = null; folj = null; kort.hidden = true;
+    if (ikort) (rostFran?.isConnected ? rostFran : karta).focus();
+    rostFran = null;
+  }
+
+  // ---------- Uppläsning: kartan för skärmläsare och tangentbord ----------
+  // Det som syns blir osynliga knappar på sina platser: högst trettio vagnar och
+  // trettio hållplatser, de närmast mitten. Hållplatserna är de vars namn går att
+  // läsa, så zoomar man in blir de fler.
+  const rost = $("rost"), rostKnappar = new Map();
+  const namnStorlek = new Map([...svg.querySelectorAll(".station-label")].map(t => [t.dataset.n, +t.getAttribute("font-size")]));
+  let rostFran = null, rostRitad = -1e9, rostVy = "", rostForra = "", rostFard = "";
+  const linjeOrd = l => l.namn.length < 3 || /\d/.test(l.namn) ? `Linje ${l.namn}` : l.namn;
+  function vagnOrd(l, mot) {
+    const ental = stor(ORD_TYP[l.typ || "sparvagn"][2]), numrerad = l.namn.length < 3 || /\d/.test(l.namn);
+    const vad = numrerad ? `${ental} ${l.namn}` : l.typ === "bat" ? l.namn : l.namn === "Öresund" ? "Öresundståg" : ental;
+    return mot ? `${vad} mot ${mot}` : vad;
+  }
+  const lageOrd = v => !v.tur || !v.lg ? "" : v.lg.star !== undefined ? `Står vid ${D.namn[v.tur.stopp[v.lg.star]]}` : `Nästa hållplats ${D.namn[v.tur.stopp[v.lg.mot]]}`;
+  const senOrd = f => Math.abs(f) < 60 ? "" : `${Math.round(Math.abs(f) / 60)} min ${f > 0 ? "sen" : "tidig"}`;
+  function visaRost(nuMs) {
+    // Var tredje sekund, och så fort kartan har stannat efter en flytt.
+    const har = `${vy.x} ${vy.y} ${vy.k}`, stilla = har === rostForra;
+    rostForra = har;
+    if (nuMs - rostRitad < 3000 && (har === rostVy || !stilla)) return;
+    rostRitad = nuMs; rostVy = har;
+    const inne = (x, y) => x >= 0 && y >= 0 && x <= bredd && y <= hojd;
+    const narmast = p => p.sort((a, b) => Math.hypot(a.x - bredd / 2, a.y - hojd / 2) - Math.hypot(b.x - bredd / 2, b.y - hojd / 2)).slice(0, 30);
+    const vagnar = [], hpl = new Map();
+    for (const v of synliga) {
+      const vi = inne(v.sx, v.sy) && vagnInfo(v.id);
+      if (!vi || !vi.linje || (markerad && vi.linje.namn !== markerad)) continue;
+      const mot = vi.mot || (vi.tur ? D.namn[vi.tur.mot] : "");
+      vagnar.push({ nyckel: "v" + (typeof v.id === "string" ? v.id : "t" + v.id.index), x: v.sx, y: v.sy, vagn: v.id,
+        text: [vagnOrd(vi.linje, mot), lageOrd(v), senOrd(vi.f)].filter(Boolean).join(". ") });
+    }
+    for (const s of stationer) {
+      const x = (s.x - vy.x) * vy.k, y = (s.y - vy.y) * vy.k;
+      if (!inne(x, y) || hpl.has(s.namn) || s.namn.includes("Vändslinga") || hplGomd(s.namn) || !((namnStorlek.get(s.namn) || 0) * vy.k >= 6)) continue;
+      if (markerad && !(stationTurer.get(s.namn) || []).some(([tur]) => linjer[tur.linje].namn === markerad)) continue;
+      hpl.set(s.namn, { nyckel: "h" + s.namn, x, y, hpl: s.namn, text: `Hållplats ${s.namn}${klocka.foljer && storMarken.some(m => m.namn === s.namn) ? ", störning" : ""}` });
+    }
+    const antal = (n, en, flera) => `${n || "inga"} ${n === 1 ? en : flera}`;
+    rost.setAttribute("aria-label", `På kartan: ${antal(vagnar.length, ORDEN.ental, ORDEN.flera)} och ${antal(hpl.size, "hållplats", "hållplatser")}`);
+    const visas = [...narmast(vagnar), ...narmast([...hpl.values()])], kvar = new Set(visas.map(p => p.nyckel));
+    // Knappen man står på får vara kvar även om den har hamnat utanför.
+    for (const [n, b] of rostKnappar) if (!kvar.has(n) && b !== document.activeElement) { b.remove(); rostKnappar.delete(n); }
+    for (const p of visas) {
+      let b = rostKnappar.get(p.nyckel);
+      if (!b) { b = document.createElement("button"); b.tabIndex = -1; rostKnappar.set(p.nyckel, b); rost.appendChild(b); }
+      b.punkt = p;
+      b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+      if (b.textContent !== p.text) b.textContent = p.text;
+    }
+    // Tabb går till en av dem, pilarna till de andra.
+    if (!rost.querySelector('[tabindex="0"]') && rost.firstChild) rost.firstChild.tabIndex = 0;
+  }
+  // Medan man åker med hörs varje ny hållplats.
+  function sagFard(lista) {
+    const v = folj && lista.find(x => x.id === folj), ord = v ? lageOrd(v) : "";
+    if (ord && ord !== rostFard) sag(ord);
+    rostFard = ord;
+  }
+  rost.addEventListener("click", e => {
+    const b = e.target.closest("button"), p = b?.punkt;
+    if (!p) return;
+    if (p.hpl) valj({ typ: "hpl", namn: p.hpl });
+    else {
+      valj({ typ: "vagn", id: p.vagn });
+      if (uppdrag && !uppdrag.klart) provaUppdrag(p.vagn, p.x, p.y); else ding(1);
+    }
+    if (!kort.hidden) { rostFran = b; kort.focus(); }
+  });
+  rost.addEventListener("keydown", e => {
+    const steg = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!steg) return;
+    e.preventDefault();
+    const alla = [...rost.children], i = alla.indexOf(document.activeElement), ny = alla[(i + steg + alla.length) % alla.length];
+    alla.forEach(b => { b.tabIndex = b === ny ? 0 : -1; });
+    ny.focus();
+  });
+  karta.addEventListener("keydown", e => {
+    if (e.target !== karta || e.ctrlKey || e.metaKey || e.altKey) return;
+    const hall = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const zoom = { "+": 1.6, "=": 1.6, "-": 1 / 1.6 }[e.key];
+    if (!hall && !zoom) return;
+    e.preventDefault(); folj = null;
+    // Trycker man fort räknas nästa steg från dit man redan är på väg.
+    const fran = flygning ? flygning.mal : vy, k = Math.max(minK, Math.min(minK * 40, fran.k * (zoom || 1)));
+    const mx = fran.x + bredd / 2 / fran.k + (hall ? hall[0] * bredd * 0.3 / k : 0), my = fran.y + hojd / 2 / fran.k + (hall ? hall[1] * hojd * 0.3 / k : 0);
+    flygning = { fran: { ...vy }, mal: { k, x: mx - bredd / 2 / k, y: my - hojd / 2 / k }, t0: performance.now() };
+  });
   $("stang").onclick = stang;
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { stang(); vaxlaRuta(null); window.Resa?.stang(); }
@@ -1444,7 +1557,7 @@ a { color: var(--signal); }
     }
     const vald = document.activeElement?.closest?.("#k-innehall [data-n]")?.dataset.n;
     const nytt = sattHtml("k-innehall", varningar(storHpl(namn)) + (lista.length ? `${snart.length ? "" : `<p class="tom">Inga avgångar den närmaste timmen. Sedan går:</p>`}<ul class="tavla">${lista.map((a, n) =>
-      `<li data-n="${n}" role="button" tabindex="0">${bricka(linjer[a.tur.linje], true)}<span class="mot">${esc(D.namn[a.tur.mot])}</span>`
+      `<li data-n="${n}" role="button" tabindex="0" aria-label="${esc([`${linjeOrd(linjer[a.tur.linje])} mot ${D.namn[a.tur.mot]}`, a.avg - t > 1200 ? `klockan ${tid(a.avg)}` : a.avg - t < 30 ? "nu" : `om ${omMin(a.avg, t)}`, a.f > 120 ? senOrd(a.f) : ""].filter(Boolean).join(", "))}">${bricka(linjer[a.tur.linje], true)}<span class="mot">${esc(D.namn[a.tur.mot])}</span>`
       + `<span class="om${a.avg - t < 60 ? " nu" : ""}">${a.avg - t > 1200 ? tid(a.avg) : omMin(a.avg, t)}${a.f > 120 ? ` <span class="sen">+${Math.round(a.f / 60)}</span>` : ""}</span></li>`).join("")}</ul>`
       : `<p class="tom">${tysta.includes(namn) ? `Inga ${ORDEN.inga} stannar här idag. Därför är hållplatsen grå på kartan.` : filt.typer.size || filt.linjer.size ? "Inga fler avgångar idag för det du har valt i tratten." : "Inga fler avgångar idag."}</p>`));
     if (nytt && vald) $("k-innehall").querySelector(`[data-n="${vald}"]`)?.focus();
@@ -1571,6 +1684,8 @@ a { color: var(--signal); }
       visaLinjeInfo();
       uppdateraLage(lista.length);
       if (valt) visaKort(t);
+      if (!pekare.size && !flygning) visaRost(nuMs);
+      sagFard(lista);
       tidReglage.setAttribute("aria-valuetext", tid(t));
       senastKort = nuMs;
     }
