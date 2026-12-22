@@ -197,6 +197,9 @@ class Matchning:
                 post["l"] = self.dag["turer"][vald[ref][0]]["linje"]
                 self.koppling[ref] = vald[ref][0]
             else:
+                # Ett tåg med ett nummer som bara en buss har på den här kartan.
+                if v["line"].get("transportMode") == "train" and self.dag.get("typer", {}).get(post["l"]) != "tag":
+                    post["l"] = "Tåg"
                 p = meter(v["latitude"], v["longitude"])
                 post["tur"] = -1
                 post["nara"] = min(self.dag["stationer"].items(), key=lambda kv: math.dist(kv[1], p))[0]

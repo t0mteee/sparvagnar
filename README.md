@@ -2,7 +2,7 @@
 
 Göteborgs alla spårvagnar i rörelse på en schematisk linjekarta: raka linjer,
 45°-vinklar, prickar som glider mellan hållplatserna i takt med verkligheten.
-En meny byter till Göteborgs bussar, båtar och tåg, till tågen i hela Västra
+En meny byter till Göteborgs bussar och båtar, till tågen i hela Västra
 Götaland, eller till bussarna och tågen i någon av de andra kommunerna i
 Västtrafiks område, var och en på sin egen karta. Ett filter
 väljer vilka slags fordon och vilka linjer som syns.
@@ -28,7 +28,7 @@ Körs i Docker på en hemmaserver och nås på http://localhost:8125.
 - **Fas 5, fler områden:** Kungsbacka kommun med bussar och tåg, på en egen
   linjekarta bakom en flik. Bussar ritas som bussar och tåg som tåg. Områdena
   står i `server/omraden.py`.
-- **Fas 7, hela Västtrafik:** Göteborgs bussar, båtar och tåg, och tio
+- **Fas 7, hela Västtrafik:** Göteborgs bussar och båtar, och tio
   områden till (se Områdena nedan). Flikarna har blivit en meny, och ett
   filter (tratten) gömmer slag av fordon eller enskilda linjer.
 
@@ -206,7 +206,7 @@ rutan ritas bara inom den.
 | Nyckel | Område | Fordon | Styrka | Bytespunkter |
 | --- | --- | --- | --- | --- |
 | `goteborg` | Göteborg | spårvagnar | 0.55 | se ovan |
-| `goteborg-buss` | Göteborg, buss, båt och tåg | bussar 16–99, båtar, tåg | 0.55 | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
+| `goteborg-buss` | Göteborg, buss och båt | bussar 16–99, båtar | 0.55 | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
 | `tag` | Tåg i Västra Götaland | tåg | inte antecknad | Göteborg Central, Mölndal station, Kungsbacka station, Alingsås station, Borås central, Herrljunga station, Falköping resecentrum, Skövde resecentrum (tåg), Trollhättan resecentrum, Öxnered station, Uddevalla central |
 | `kungsbacka` | Kungsbacka | bussar och tåg | 0.6 | Kungsbacka station |
 | `molndal` | Mölndal och Härryda | bussar och tåg | 0.6 | Mölndals bro, Mölnlycke resecentrum |
@@ -228,8 +228,13 @@ spårvagnskartan. Spårvagnskartan har 12 linjer; med stadsbussarna blir det
 över 60, och knippena genom centrum blir då så breda att spårvagnarna
 försvinner i dem. Regionbussarna (tre siffror) och X-linjerna kör till
 grannkommunerna och syns på deras kartor, och E-linjerna ersätter spårvagnar
-en tid och ritas inte. Båtarna i älven och skärgården och pendeltågen inom
-kommunen kommer med, eftersom de hör till samma resor.
+en tid och ritas inte. Båtarna i älven och skärgården kommer med, eftersom de
+hör till samma resor. Tågen finns på tågkartan.
+
+Tågen har linjenummer som också finns bland bussarna (som 82), och linjerna
+skiljs åt på namnet. Bara tågkartan visar därför numren. På kartor med både
+bussar och tåg heter tågen efter tågbolaget, "Tåg" och "Öresund"
+(`linjenamn` i `server/tidtabell.py`).
 
 `plocka_gtfs.py` plockar ut områdets linjer ur hela Västtrafiks tidtabell.
 Har området en ruta tas bara den del av turerna som ligger inom den, så att

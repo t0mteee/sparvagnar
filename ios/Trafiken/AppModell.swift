@@ -90,9 +90,18 @@ struct Fortsattning {
     let malOmrade: String
     let ref: String?
     let linje: String
+    let typ: Fordonstyp
     let mot: String
     let start: Double
     let folj: Bool
+
+    /// Kartor med både buss och tåg kallar alla tåg "Tåg" eller "Öresund", för
+    /// att tågens nummer också är bussars. På tågkartan har de sina nummer.
+    func stammer(med l: Linje) -> Bool {
+        let samling = ["Tåg", "Öresund"]
+        return l.typ == typ && (l.namn == linje
+            || typ == .tag && (samling.contains(l.namn) || samling.contains(linje)))
+    }
 }
 
 @MainActor @Observable
@@ -233,7 +242,7 @@ final class AppModell {
     /// faller tillbaka på rå nyckel (t.ex. "MOLNDAL") medan nästa karta laddar.
     private var kandaOmraden: [OmradeVal] = [
         OmradeVal(nyckel: "goteborg", namn: "Göteborg, spårvagnar"),
-        OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, buss, båt och tåg"),
+        OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, buss och båt"),
         OmradeVal(nyckel: "tag", namn: "Tåg i Västra Götaland"),
         OmradeVal(nyckel: "kungsbacka", namn: "Kungsbacka"),
     ]
@@ -629,9 +638,9 @@ final class AppModell {
             omrade = nyttOmrade
             return
         }
-        let linjeNamn = vi.linje?.namn ?? dag.linjer[tur.linje].namn
+        let linje = vi.linje ?? dag.linjer[tur.linje]
         let ref: String? = vagnId.hasPrefix("t") ? nil : vagnId
-        vantandeFortsattning = Fortsattning(malOmrade: nyttOmrade, ref: ref, linje: linjeNamn, mot: vi.mot, start: tur.start, folj: akMed)
+        vantandeFortsattning = Fortsattning(malOmrade: nyttOmrade, ref: ref, linje: linje.namn, typ: linje.typ, mot: vi.mot, start: tur.start, folj: akMed)
         folj = nil
         omrade = nyttOmrade
     }
@@ -665,8 +674,7 @@ final class AppModell {
         // 2. Matcha på linje, destination (riktning) och starttid i tidtabellen.
         let t = nu(), mal = f.mot.lowercased()
         let kandidater = dag.turer.filter { tur in
-            let l = dag.linjer[tur.linje]
-            return (l.namn == f.linje || (l.typ == .tag && (f.linje == "Tåg" || f.linje == "Öresund")))
+            return f.stammer(med: dag.linjer[tur.linje])
                 && abs(tur.start - f.start) < 120
                 && t >= tur.start - 60 && t <= tur.slut + 300
         }

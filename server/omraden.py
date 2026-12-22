@@ -13,11 +13,11 @@ import re
 import tidtabell
 
 BUSS_TAG = tidtabell.BUSS | tidtabell.TAG
-ALLA = tidtabell.BUSS | tidtabell.TAG | tidtabell.BAT
+BUSS_BAT = tidtabell.BUSS | tidtabell.BAT
 
 
 def stadsbuss(namn, typ):
-    """Göteborgs egna bussar (16–99), båtarna och tågen. Regionbussarna med tre
+    """Göteborgs egna bussar (16–99) och båtarna. Regionbussarna med tre
     siffror och X-linjerna hör till grannkommunerna, och E-linjerna (som 4E)
     ersätter spårvagnar bara en tid."""
     return typ != "buss" or bool(re.fullmatch(r"\d+", namn)) and 16 <= int(namn) <= 99
@@ -41,13 +41,14 @@ OMRADEN = {
         "positioner": [(57.60, 11.80, 57.83, 11.97), (57.60, 11.97, 57.83, 12.12)],
         "lagen": ["tram"],
     },
-    # Bussar, båtar och tåg i Göteborgs kommun, på en egen karta bredvid
-    # spårvagnarna: alla ihop blir för trångt på en linjekarta.
-    "goteborg-buss": dict(omrade("Göteborg, buss, båt och tåg", "layout/goteborg-buss",
-                                 (57.58, 11.72, 57.86, 12.15), ALLA, ("bus", "ferry", "train"), bara=stadsbuss),
+    # Bussar och båtar i Göteborgs kommun, på en egen karta bredvid
+    # spårvagnarna: alla ihop blir för trångt på en linjekarta. Tågen finns på
+    # kartan "tag".
+    "goteborg-buss": dict(omrade("Göteborg, buss och båt", "layout/goteborg-buss",
+                                 (57.58, 11.72, 57.86, 12.15), BUSS_BAT, ("bus", "ferry"), bara=stadsbuss),
                           positioner=[(57.58, 11.72, 57.72, 11.95), (57.72, 11.72, 57.86, 11.95),
                                       (57.58, 11.95, 57.72, 12.15), (57.72, 11.95, 57.86, 12.15)]),
-    # Pendel- och regiontåg i hela Västra Götaland på en gemensam karta (syns så snart layout/tag/ byggts).
+    # Pendel- och regiontåg i hela Västra Götaland på en gemensam karta.
     "tag": dict(omrade("Tåg i Västra Götaland", "layout/tag",
                        (57.25, 11.20, 59.10, 14.30), tidtabell.TAG, ("train",), bara=None),
                 positioner=[(57.25, 11.20, 58.10, 14.30), (58.10, 11.20, 59.10, 14.30)]),

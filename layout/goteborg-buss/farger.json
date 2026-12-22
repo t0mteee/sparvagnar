@@ -230,13 +230,5 @@
  "99": {
   "backgroundColor": "#4363d8",
   "foregroundColor": "#ffffff"
- },
- "Tåg": {
-  "backgroundColor": "#1f3a93",
-  "foregroundColor": "#ffffff"
- },
- "Öresund": {
-  "backgroundColor": "#c2185b",
-  "foregroundColor": "#ffffff"
  }
 }

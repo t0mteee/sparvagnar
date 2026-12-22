@@ -151,11 +151,11 @@ struct OmradeVal: Hashable {
     let nyckel: String
     let namn: String
 
-    /// Tydligt visningsnamn så det framgår var spårvagnar respektive buss, båt och tåg finns.
+    /// Tydligt visningsnamn så det framgår var spårvagnar respektive buss och båt finns.
     var visningsnamn: String {
         switch nyckel {
         case "goteborg": return "Göteborg · Spårvagnar"
-        case "goteborg-buss": return "Göteborg · Buss, båt & tåg"
+        case "goteborg-buss": return "Göteborg · Buss & båt"
         default: return namn
         }
     }

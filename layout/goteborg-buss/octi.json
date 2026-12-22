@@ -8,9 +8,9 @@
         "coordinates": [11.9838908671, 57.7065597076]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158ddfebd0"
       }
     }, 
@@ -136,9 +136,9 @@
         "coordinates": [11.9876520293, 57.7025406408]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158e5c3160"
       }
     }, 
@@ -224,11 +224,10 @@
         "coordinates": [11.9838908671, 57.7105783284]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fa26c40",
-        "not_serving": ["0x562e25fa6760"],
         "station_id": "9022014002135031",
         "station_label": "Drottningtorget"
       }
@@ -255,9 +254,9 @@
         "coordinates": [11.9914131916, 57.6985211280]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
+        "deg": "3",
+        "deg_in": "3",
+        "deg_out": "3",
         "excluded_conn": [
           {
             "line": "0x562e25f7d420",
@@ -1545,28 +1544,12 @@
         "coordinates": [11.9951743538, 57.7246399891]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fbf7990",
-        "not_serving": ["0x562e25f2f860"],
         "station_id": "9022014007330002",
         "station_label": "Vassgatan"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [11.9914131916, 57.7748156264]
-      },
-      "properties": {
-        "deg": "1",
-        "deg_in": "1",
-        "deg_out": "1",
-        "id": "0x56158fbf7b60",
-        "station_id": "9022014016200002",
-        "station_label": "Bohus station"
       }
     }, 
     {
@@ -1576,23 +1559,10 @@
         "coordinates": [11.9951743538, 57.7587669989]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
-        "id": "0x56158fbf7cd0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [11.9951743538, 57.7166054233]
-      },
-      "properties": {
         "deg": "2",
         "deg_in": "2",
         "deg_out": "2",
-        "id": "0x56158fbf7e10"
+        "id": "0x56158fbf7cd0"
       }
     }, 
     {
@@ -1602,9 +1572,9 @@
         "coordinates": [11.9951743538, 57.7145965032]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fbf7f50"
       }
     }, 
@@ -1651,30 +1621,6 @@
         "id": "0x56158fbf8400",
         "station_id": "9022014006462002",
         "station_label": "Svarte Mosse"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0177413272, 57.7226315149]
-      },
-      "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
-        "excluded_conn": [
-          {
-            "line": "0x562e25f23470",
-            "node_from": "0x56158fc30f00",
-            "node_to": "0x56158fc0e670"
-          }, 
-          {
-            "line": "0x562e25f23470",
-            "node_from": "0x56158fc0e670",
-            "node_to": "0x56158fc30f00"
-          }],
-        "id": "0x56158fbf86f0"
       }
     }, 
     {
@@ -2443,11 +2389,10 @@
         "coordinates": [11.9989355161, 57.7366884937]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc0d3e0",
-        "not_serving": ["0x562e25f2f860", "0x562e25f339c0", "0x562e25f345e0"],
         "station_id": "9022014004635002",
         "station_label": "Alekärrsgatan"
       }
@@ -2459,11 +2404,10 @@
         "coordinates": [12.0064578405, 57.7286566031]
       },
       "properties": {
-        "deg": "5",
-        "deg_in": "5",
-        "deg_out": "5",
+        "deg": "3",
+        "deg_in": "3",
+        "deg_out": "3",
         "id": "0x56158fc0d610",
-        "not_serving": ["0x562e25f2f860", "0x562e25f339c0", "0x562e25f345e0"],
         "station_id": "9022014002670011",
         "station_label": "Gamlestads Torg"
       }
@@ -2596,21 +2540,6 @@
         "id": "0x56158fc0e560",
         "station_id": "9022014003960006",
         "station_label": "Torslandakrysset"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0252636517, 57.7226315149]
-      },
-      "properties": {
-        "deg": "2",
-        "deg_in": "2",
-        "deg_out": "2",
-        "id": "0x56158fc0e670",
-        "station_id": "9022014006605002",
-        "station_label": "Sävenäs Station"
       }
     }, 
     {
@@ -3416,9 +3345,9 @@
         "coordinates": [12.0026966783, 57.7166054233]
       },
       "properties": {
-        "deg": "5",
-        "deg_in": "5",
-        "deg_out": "5",
+        "deg": "4",
+        "deg_in": "4",
+        "deg_out": "4",
         "id": "0x56158fc181f0"
       }
     }, 
@@ -3442,9 +3371,9 @@
         "coordinates": [11.9989355161, 57.7166054233]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc18410"
       }
     }, 
@@ -3468,9 +3397,9 @@
         "coordinates": [12.0064578405, 57.7206229292]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc18630"
       }
     }, 
@@ -4347,30 +4276,6 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [12.0290248139, 57.7246399891]
-      },
-      "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
-        "excluded_conn": [
-          {
-            "line": "0x562e25f23470",
-            "node_from": "0x56158fc0e670",
-            "node_to": "0x56158fbf86f0"
-          }, 
-          {
-            "line": "0x562e25f23470",
-            "node_from": "0x56158fbf86f0",
-            "node_to": "0x56158fc0e670"
-          }],
-        "id": "0x56158fc30f00"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
         "coordinates": [11.9462792448, 57.6945011691]
       },
       "properties": {
@@ -4732,40 +4637,10 @@
         "coordinates": [12.0478306251, 57.7286566031]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc3ef40"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0515917873, 57.7286566031]
-      },
-      "properties": {
-        "deg": "1",
-        "deg_in": "1",
-        "deg_out": "1",
-        "id": "0x56158fc3f050",
-        "station_id": "9022014013715001",
-        "station_label": "Partille station"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0064578405, 57.6743946823]
-      },
-      "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
-        "id": "0x56158fc3f160",
-        "station_id": "9022014012115002",
-        "station_label": "Mölndal station"
       }
     }, 
     {
@@ -4873,46 +4748,12 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [11.9801297049, 57.7145965032]
-      },
-      "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
-        "excluded_conn": [
-          {
-            "line": "0x562e25f339c0",
-            "node_from": "0x56158fdc3870",
-            "node_to": "0x56158fdc3130"
-          }, 
-          {
-            "line": "0x562e25f339c0",
-            "node_from": "0x56158fdc3130",
-            "node_to": "0x56158fdc3870"
-          }, 
-          {
-            "line": "0x562e25f27ed0",
-            "node_from": "0x56158fdc3870",
-            "node_to": "0x56158fdc3130"
-          }, 
-          {
-            "line": "0x562e25f27ed0",
-            "node_from": "0x56158fdc3130",
-            "node_to": "0x56158fdc3870"
-          }],
-        "id": "0x56158fc3fe40"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
         "coordinates": [11.9876520293, 57.7145965032]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc40280"
       }
     }, 
@@ -4970,9 +4811,9 @@
         "coordinates": [11.9914131916, 57.6924910223]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc40750"
       }
     }, 
@@ -4989,21 +4830,6 @@
         "id": "0x56158fc40860",
         "station_id": "9022014003980022",
         "station_label": "Korsvägen"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0064578405, 57.7266483518]
-      },
-      "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
-        "id": "0x56158fc409a0",
-        "station_id": "9022014002672002",
-        "station_label": "Gamlestaden Station"
       }
     }, 
     {
@@ -6027,9 +5853,9 @@
         "coordinates": [12.0102190028, 57.7226315149]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fc6d1b0"
       }
     }, 
@@ -7431,9 +7257,9 @@
         "coordinates": [11.9989355161, 57.7386961877]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fcb5bb0"
       }
     }, 
@@ -7534,11 +7360,11 @@
         "coordinates": [12.0026966783, 57.6844493200]
       },
       "properties": {
-        "deg": "5",
-        "deg_in": "5",
-        "deg_out": "5",
+        "deg": "3",
+        "deg_in": "3",
+        "deg_out": "3",
         "id": "0x56158fcb6680",
-        "not_serving": ["0x562e25fa6760", "0x562e25f21c70", "0x562e25f7f840"],
+        "not_serving": ["0x562e25f7f840"],
         "station_id": "9022014003690001",
         "station_label": "Kallebäcksvägen"
       }
@@ -7658,11 +7484,10 @@
         "coordinates": [11.9951743538, 57.6904807641]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fcb7500",
-        "not_serving": ["0x562e25fa6760"],
         "station_id": "9022014001920002",
         "station_label": "Carlandersplatsen"
       }
@@ -7674,9 +7499,9 @@
         "coordinates": [11.9951743538, 57.6924910223]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fcb76d0"
       }
     }, 
@@ -7732,19 +7557,6 @@
         "id": "0x56158fcb7de0",
         "station_id": "9022014001580001",
         "station_label": "Blåsutgatan"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0139801650, 57.7226315149]
-      },
-      "properties": {
-        "deg": "2",
-        "deg_in": "2",
-        "deg_out": "2",
-        "id": "0x56158fcb8930"
       }
     }, 
     {
@@ -8923,45 +8735,6 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [12.0026966783, 57.7000284976]
-      },
-      "properties": {
-        "deg": "2",
-        "deg_in": "2",
-        "deg_out": "2",
-        "id": "0x56158fd28400"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0026966783, 57.7035454493]
-      },
-      "properties": {
-        "deg": "2",
-        "deg_in": "2",
-        "deg_out": "2",
-        "id": "0x56158fd28680"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [12.0026966783, 57.7070620596]
-      },
-      "properties": {
-        "deg": "2",
-        "deg_in": "2",
-        "deg_out": "2",
-        "id": "0x56158fd288e0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
         "coordinates": [11.9870920700, 57.7303657795]
       },
       "properties": {
@@ -9008,11 +8781,10 @@
         "coordinates": [12.0026966783, 57.7105783284]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fd2bea0",
-        "not_serving": ["0x562e25fa6760", "0x562e25f21c70"],
         "station_id": "9022014005040002",
         "station_label": "Norra Gubberogatan"
       }
@@ -9039,11 +8811,10 @@
         "coordinates": [12.0026966783, 57.6965112043]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fd2c150",
-        "not_serving": ["0x562e25fa6760"],
         "station_id": "9022014004524002",
         "station_label": "Liseberg Station"
       }
@@ -9727,21 +9498,6 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [12.0064578405, 57.6562893056]
-      },
-      "properties": {
-        "deg": "1",
-        "deg_in": "1",
-        "deg_out": "1",
-        "id": "0x56158fd30b60",
-        "station_id": "9022014012610001",
-        "station_label": "Kållered station"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
         "coordinates": [11.8936229735, 57.6965112043]
       },
       "properties": {
@@ -9882,11 +9638,10 @@
         "coordinates": [12.0026966783, 57.6764058330]
       },
       "properties": {
-        "deg": "4",
-        "deg_in": "4",
-        "deg_out": "4",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fd31af0",
-        "not_serving": ["0x562e25fa6760"],
         "station_id": "9022014012140005",
         "station_label": "Lackarebäck"
       }
@@ -10648,21 +10403,6 @@
         "not_serving": ["0x562e25f4d9c0"],
         "station_id": "9022014001465001",
         "station_label": "Bjurslättsskolan"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [11.9951743538, 57.7672007722]
-      },
-      "properties": {
-        "deg": "2",
-        "deg_in": "2",
-        "deg_out": "2",
-        "id": "0x56158fdb4590",
-        "station_id": "9022014016100001",
-        "station_label": "Surte station"
       }
     }, 
     {
@@ -11675,11 +11415,10 @@
         "coordinates": [11.9914131916, 57.6945011691]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fdc26f0",
-        "not_serving": ["0x562e25fa6760"],
         "station_id": "9022014001420001",
         "station_label": "Berzeliigatan"
       }
@@ -11786,13 +11525,11 @@
         "coordinates": [11.9838908671, 57.7125874715]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fdc3130",
-        "not_serving": ["0x562e25f51d80", "0x562e25f32140"],
-        "station_id": "9022014008000002",
-        "station_label": "Göteborg Central"
+        "not_serving": ["0x562e25f51d80", "0x562e25f32140"]
       }
     }, 
     {
@@ -11802,50 +11539,9 @@
         "coordinates": [11.9838908671, 57.7145965032]
       },
       "properties": {
-        "deg": "3",
-        "deg_in": "3",
-        "deg_out": "3",
-        "excluded_conn": [
-          {
-            "line": "0x562e25f339c0",
-            "node_from": "0x56158fc3fe40",
-            "node_to": "0x56158fc40280"
-          }, 
-          {
-            "line": "0x562e25f339c0",
-            "node_from": "0x56158fc40280",
-            "node_to": "0x56158fc3fe40"
-          }, 
-          {
-            "line": "0x562e25f351e0",
-            "node_from": "0x56158fc3fe40",
-            "node_to": "0x56158fc40280"
-          }, 
-          {
-            "line": "0x562e25f351e0",
-            "node_from": "0x56158fc40280",
-            "node_to": "0x56158fc3fe40"
-          }, 
-          {
-            "line": "0x562e25f27ed0",
-            "node_from": "0x56158fc3fe40",
-            "node_to": "0x56158fc40280"
-          }, 
-          {
-            "line": "0x562e25f27ed0",
-            "node_from": "0x56158fc40280",
-            "node_to": "0x56158fc3fe40"
-          }, 
-          {
-            "line": "0x562e25f345e0",
-            "node_from": "0x56158fc3fe40",
-            "node_to": "0x56158fc40280"
-          }, 
-          {
-            "line": "0x562e25f345e0",
-            "node_from": "0x56158fc40280",
-            "node_to": "0x56158fc3fe40"
-          }],
+        "deg": "2",
+        "deg_in": "2",
+        "deg_out": "2",
         "id": "0x56158fdc3870"
       }
     }, 
@@ -11917,26 +11613,6 @@
         "id": "0x56158fdc42e0",
         "station_id": "9022014007360001",
         "station_label": "Vegagatan"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9838908671, 57.7065597076], [11.9838908671, 57.7105783284]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund",
-        "from": "0x56158ddfebd0",
-        "id": "0x56158fc9bb70",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fa26c40",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fa26c40"
       }
     }, 
     {
@@ -12144,26 +11820,6 @@
             "label": "42"
           }],
         "to": "0x56158fc04f50"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9876520293, 57.7025406408], [11.9876520293, 57.7043342489], [11.9876516326, 57.7043926667], [11.9876488551, 57.7044408294], [11.9876413163, 57.7044812811], [11.9876266355, 57.7045165656], [11.9876024320, 57.7045492269], [11.9875663251, 57.7045818090], [11.9875159341, 57.7046168557], [11.9874488785, 57.7046569109], [11.9873627774, 57.7047045185], [11.9872552503, 57.7047622225], [11.9872477875, 57.7047662098], [11.9838908671, 57.7065597076]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund",
-        "from": "0x56158e5c3160",
-        "id": "0x56158eacc690",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158ddfebd0",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158ddfebd0"
       }
     }, 
     {
@@ -12548,7 +12204,7 @@
         "coordinates": [[11.9876520293, 57.7005309402], [11.9876520293, 57.7025406408]]
       },
       "properties": {
-        "dbg_lines": "63,61,Öresund",
+        "dbg_lines": "63,61",
         "from": "0x56158fba51e0",
         "id": "0x56158fc4c590",
         "lines": [
@@ -12563,12 +12219,6 @@
             "direction": "0x56158e5c3160",
             "id": "0x562e25f5eea0",
             "label": "61"
-          }, 
-          {
-            "color": "",
-            "direction": "0x56158e5c3160",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
           }],
         "to": "0x56158e5c3160"
       }
@@ -12580,16 +12230,10 @@
         "coordinates": [[11.9876520293, 57.7005309402], [11.9914131916, 57.6985211280]]
       },
       "properties": {
-        "dbg_lines": "Öresund,61,63",
+        "dbg_lines": "61,63",
         "from": "0x56158fba51e0",
         "id": "0x56158fcdfce0",
         "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fba51e0",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
           {
             "color": "",
             "id": "0x562e25f5eea0",
@@ -14090,64 +13734,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[11.9914131916, 57.7748156264], [11.9947701119, 57.7730255104], [11.9948790528, 57.7729672033], [11.9949664193, 57.7729191317], [11.9950345921, 57.7728787565], [11.9950859518, 57.7728435386], [11.9951228791, 57.7728109389], [11.9951477547, 57.7727784183], [11.9951629593, 57.7727434376], [11.9951708736, 57.7727034577], [11.9951738782, 57.7726559395], [11.9951743537, 57.7725983438], [11.9951743538, 57.7725943639], [11.9951743538, 57.7672007722]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg",
-        "from": "0x56158fbf7b60",
-        "id": "0x56158fbd6820",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fdb4590"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9951743538, 57.7587669989], [11.9951743538, 57.7409195344], [11.9951747506, 57.7408611756], [11.9951775281, 57.7408130613], [11.9951850669, 57.7407726502], [11.9951997477, 57.7407374010], [11.9952239512, 57.7407047723], [11.9952600581, 57.7406722228], [11.9953104490, 57.7406372110], [11.9953775047, 57.7405971956], [11.9954636058, 57.7405496351], [11.9955711329, 57.7404919882], [11.9955785957, 57.7404880048], [11.9989355161, 57.7386961877]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg",
-        "from": "0x56158fbf7cd0",
-        "id": "0x56158fbee560",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fcb5bb0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[11.9951743538, 57.7587669989], [11.9918174335, 57.7605578216], [11.9917080958, 57.7606159370], [11.9916179519, 57.7606625433], [11.9915422403, 57.7606989105], [11.9914761998, 57.7607263087], [11.9914150689, 57.7607460078], [11.9913540864, 57.7607592778], [11.9912884908, 57.7607673888], [11.9912135209, 57.7607716107], [11.9911244153, 57.7607732135], [11.9910164126, 57.7607734672], [11.9910089497, 57.7607734672], [11.9838908671, 57.7607734672]]
       },
       "properties": {
@@ -14186,176 +13772,13 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[11.9951743538, 57.7166054233], [11.9951743538, 57.7145965032]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg",
-        "from": "0x56158fbf7e10",
-        "id": "0x56158fdb4150",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fbf7f50"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9951743538, 57.7166054233], [11.9989355161, 57.7166054233]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Öresund",
-        "from": "0x56158fbf7e10",
-        "id": "0x56158fdb4490",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fc18410"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[11.9951743538, 57.7145965032], [11.9914131916, 57.7145965032]]
       },
       "properties": {
-        "dbg_lines": "Öresund,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,21,17",
+        "dbg_lines": "21,17",
         "from": "0x56158fbf7f50",
         "id": "0x56158fc60480",
         "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
           {
             "color": "",
             "id": "0x562e25f51d80",
@@ -14482,54 +13905,6 @@
             "label": "29"
           }],
         "to": "0x56158fbad5d0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0177413272, 57.7226315149], [12.0210982476, 57.7244241278], [12.0212075853, 57.7244823013], [12.0212977292, 57.7245289542], [12.0213734408, 57.7245653578], [12.0214394813, 57.7245927834], [12.0215006121, 57.7246125022], [12.0215615947, 57.7246257855], [12.0216271902, 57.7246339046], [12.0217021601, 57.7246381307], [12.0217912657, 57.7246397351], [12.0218992684, 57.7246399890], [12.0219067313, 57.7246399891], [12.0290248139, 57.7246399891]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg",
-        "from": "0x56158fbf86f0",
-        "id": "0x56158fcaba50",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc30f00"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0177413272, 57.7226315149], [12.0139801650, 57.7226315149]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg",
-        "from": "0x56158fbf86f0",
-        "id": "0x56158fb9ca90",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fcb8930"
       }
     }, 
     {
@@ -15699,64 +15074,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[11.9989355161, 57.7366884937], [11.9989355161, 57.7328885834], [11.9989359128, 57.7328302116], [11.9989386903, 57.7327820866], [11.9989462291, 57.7327416665], [11.9989609099, 57.7327064095], [11.9989851134, 57.7326737736], [11.9990212203, 57.7326412168], [11.9990716113, 57.7326061973], [11.9991386669, 57.7325661730], [11.9992247680, 57.7325186019], [11.9993322951, 57.7324609422], [11.9993397579, 57.7324569580], [12.0022924364, 57.7308805670], [12.0023806233, 57.7308334843], [12.0024561908, 57.7307931390], [12.0025214917, 57.7307582750], [12.0025788784, 57.7307276362], [12.0026307037, 57.7306999668], [12.0026793201, 57.7306740105], [12.0027270803, 57.7306485113], [12.0027763368, 57.7306222133], [12.0028294423, 57.7305938602], [12.0029566106, 57.7305259649], [12.0030353786, 57.7304839105], [12.0031009202, 57.7304489176], [12.0064578405, 57.7286566031]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg",
-        "from": "0x56158fc0d3e0",
-        "id": "0x56158f9c9e30",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc0d610"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0064578405, 57.7286566031], [12.0064578405, 57.7266483518]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg",
-        "from": "0x56158fc0d610",
-        "id": "0x56158fc1f0f0",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc409a0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0064578405, 57.7286566031], [12.0102190028, 57.7306647430]]
       },
       "properties": {
@@ -15992,25 +15309,6 @@
             "label": "34"
           }],
         "to": "0x56158fc5d150"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0252636517, 57.7226315149], [12.0177413272, 57.7226315149]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg",
-        "from": "0x56158fc0e670",
-        "id": "0x56158fd35150",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fbf86f0"
       }
     }, 
     {
@@ -17301,45 +16599,10 @@
         "coordinates": [[12.0026966783, 57.7166054233], [11.9989355161, 57.7166054233]]
       },
       "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,40,43,17,21,Öresund,Tåg",
+        "dbg_lines": "40,43,17,21",
         "from": "0x56158fc181f0",
         "id": "0x56158fce5d60",
         "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
           {
             "color": "",
             "id": "0x562e25f55c20",
@@ -17359,16 +16622,6 @@
             "color": "",
             "id": "0x562e25f51d80",
             "label": "21"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
           }],
         "to": "0x56158fc18410"
       }
@@ -17399,45 +16652,10 @@
         "coordinates": [[12.0026966783, 57.7166054233], [12.0058978812, 57.7183151689]]
       },
       "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,21",
+        "dbg_lines": "21",
         "from": "0x56158fc181f0",
         "id": "0x56158fcf3260",
         "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
           {
             "color": "",
             "id": "0x562e25f51d80",
@@ -17493,55 +16711,10 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0064578405, 57.7206229292], [12.0064578405, 57.7266483518]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,Tåg,Tåg,Tåg",
-        "from": "0x56158fc18630",
-        "id": "0x56158fd1eb20",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fc18630",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc409a0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0064578405, 57.7206229292], [12.0102190028, 57.7226315149]]
       },
       "properties": {
-        "dbg_lines": "21,Tåg,Tåg",
+        "dbg_lines": "21",
         "from": "0x56158fc18630",
         "id": "0x56158fd1ebd0",
         "lines": [
@@ -17549,16 +16722,6 @@
             "color": "",
             "id": "0x562e25f51d80",
             "label": "21"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
           }],
         "to": "0x56158fc6d1b0"
       }
@@ -17680,7 +16843,7 @@
         "coordinates": [[12.0058978812, 57.7183151689], [12.0060535986, 57.7183983348], [12.0061625395, 57.7184567299], [12.0062499060, 57.7185048739], [12.0063180788, 57.7185453099], [12.0063694385, 57.7185805807], [12.0064063658, 57.7186132293], [12.0064312414, 57.7186457987], [12.0064464460, 57.7186808318], [12.0064543603, 57.7187208715], [12.0064573649, 57.7187684606], [12.0064578404, 57.7188261422], [12.0064578405, 57.7188301279], [12.0064578405, 57.7206229292]]
       },
       "properties": {
-        "dbg_lines": "21,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg",
+        "dbg_lines": "21",
         "from": "0x56158fc18df0",
         "id": "0x56158fca85e0",
         "lines": [
@@ -17688,41 +16851,6 @@
             "color": "",
             "id": "0x562e25f51d80",
             "label": "21"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
           }],
         "to": "0x56158fc18630"
       }
@@ -18910,49 +18038,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0290248139, 57.7246399891], [12.0399040588, 57.7246399891], [12.0400133964, 57.7246402010], [12.0401035404, 57.7246416841], [12.0401792519, 57.7246457097], [12.0402452925, 57.7246535491], [12.0403064233, 57.7246664735], [12.0403674058, 57.7246857542], [12.0404330014, 57.7247126623], [12.0405079713, 57.7247484692], [12.0405970769, 57.7247944461], [12.0407050796, 57.7248518640], [12.0407125425, 57.7248558491], [12.0436652210, 57.7264325026], [12.0437534079, 57.7264795910], [12.0438289754, 57.7265199411], [12.0438942763, 57.7265548092], [12.0439516630, 57.7265854515], [12.0440034883, 57.7266131241], [12.0440521047, 57.7266390833], [12.0440998649, 57.7266645853], [12.0441491214, 57.7266908862], [12.0442022269, 57.7267192423], [12.0443293951, 57.7267871448], [12.0444081632, 57.7268292035], [12.0444737048, 57.7268641999], [12.0478306251, 57.7286566031]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg",
-        "from": "0x56158fc30f00",
-        "id": "0x56158fc5e3e0",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc3ef40"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0290248139, 57.7246399891], [12.0252636517, 57.7226315149]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg",
-        "from": "0x56158fc30f00",
-        "id": "0x56158fc5e4a0",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc0e670"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[11.9462792448, 57.6945011691], [11.9425180825, 57.6924910223]]
       },
       "properties": {
@@ -19486,30 +18571,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0478306251, 57.7286566031], [12.0515917873, 57.7286566031]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg",
-        "from": "0x56158fc3ef40",
-        "id": "0x56158fbd79b0",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc3f050"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0478306251, 57.7286566031], [12.0478306251, 57.7324569580], [12.0478302283, 57.7325153304], [12.0478274509, 57.7325634557], [12.0478199121, 57.7326038760], [12.0478052313, 57.7326391331], [12.0477810277, 57.7326717691], [12.0477449208, 57.7327043258], [12.0476945299, 57.7327393453], [12.0476274742, 57.7327793694], [12.0476020155, 57.7327934353]]
       },
       "properties": {
@@ -19523,26 +18584,6 @@
             "label": "74"
           }],
         "to": "0x56158fca9080"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0064578405, 57.6743946823], [12.0026966783, 57.6764058330]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund",
-        "from": "0x56158fc3f160",
-        "id": "0x56158fc60250",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fd31af0",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fd31af0"
       }
     }, 
     {
@@ -19745,104 +18786,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[11.9801297049, 57.7145965032], [11.9834866252, 57.7163895141], [11.9836075096, 57.7164534873], [11.9837051044, 57.7165014672], [11.9837860637, 57.7165334537], [11.9838570417, 57.7165494470], [11.9839246926, 57.7165494470], [11.9839956706, 57.7165334537], [11.9840766298, 57.7165014672], [11.9841742246, 57.7164534873], [11.9842951090, 57.7163895141], [11.9876520293, 57.7145965032]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Öresund",
-        "from": "0x56158fc3fe40",
-        "id": "0x56158fca1b60",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fc40280"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9801297049, 57.7145965032], [11.9838908671, 57.7125874715]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg",
-        "from": "0x56158fc3fe40",
-        "id": "0x56158fca1c10",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fdc3130"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[11.9124287846, 57.7085690737], [11.9124287846, 57.7062868721]]
       },
       "properties": {
@@ -19918,16 +18861,10 @@
         "coordinates": [[11.9914131916, 57.6924910223], [11.9914131916, 57.6945011691]]
       },
       "properties": {
-        "dbg_lines": "Öresund,18",
+        "dbg_lines": "18",
         "from": "0x56158fc40750",
         "id": "0x56158fc4f6e0",
         "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fdc26f0",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
           {
             "color": "",
             "id": "0x562e25f30940",
@@ -19972,25 +18909,6 @@
             "label": "18"
           }],
         "to": "0x56158fd2c150"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0064578405, 57.7266483518], [12.0031009202, 57.7248558491], [12.0030127333, 57.7248087585], [12.0029371657, 57.7247684065], [12.0028718649, 57.7247335367], [12.0028144781, 57.7247028928], [12.0027626528, 57.7246752187], [12.0027140364, 57.7246492581], [12.0026662763, 57.7246237547], [12.0026170198, 57.7245974523], [12.0024367460, 57.7245011879], [12.0023579780, 57.7244591265], [12.0022924364, 57.7244241278], [11.9993397579, 57.7228473868], [11.9992188735, 57.7227834249], [11.9991212788, 57.7227354534], [11.9990403195, 57.7227034723], [11.9989693415, 57.7226874818], [11.9989016906, 57.7226874818], [11.9988307126, 57.7227034723], [11.9987497533, 57.7227354534], [11.9986521586, 57.7227834249], [11.9985312742, 57.7228473868], [11.9951743538, 57.7246399891]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg",
-        "from": "0x56158fc409a0",
-        "id": "0x56158fd35260",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fbf7990"
       }
     }, 
     {
@@ -21093,55 +20011,10 @@
         "coordinates": [[11.9914131916, 57.7145965032], [11.9876520293, 57.7145965032]]
       },
       "properties": {
-        "dbg_lines": "Öresund,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg,17,21",
+        "dbg_lines": "17,21",
         "from": "0x56158fc60510",
         "id": "0x56158fc607a0",
         "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
           {
             "color": "",
             "id": "0x562e25f32140",
@@ -23492,25 +22365,10 @@
         "coordinates": [[11.9989355161, 57.7386961877], [11.9989355161, 57.7366884937]]
       },
       "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,78",
+        "dbg_lines": "78",
         "from": "0x56158fcb5bb0",
         "id": "0x56158fced190",
         "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }, 
           {
             "color": "",
             "id": "0x562e25f88d80",
@@ -23810,30 +22668,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0026966783, 57.6844493200], [12.0060535986, 57.6826547272], [12.0061625395, 57.6825962744], [12.0062499060, 57.6825480826], [12.0063180788, 57.6825076064], [12.0063694385, 57.6824723004], [12.0064063658, 57.6824396192], [12.0064312414, 57.6824070172], [12.0064464460, 57.6823719491], [12.0064543603, 57.6823318692], [12.0064573649, 57.6822842322], [12.0064578404, 57.6822264924], [12.0064578405, 57.6822225026], [12.0064578405, 57.6743946823]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Öresund",
-        "from": "0x56158fcb6680",
-        "id": "0x56158fc00f10",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fc3f160"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0102190028, 57.6924910223], [12.0102190028, 57.6941040619]]
       },
       "properties": {
@@ -24029,16 +22863,10 @@
         "coordinates": [[11.9951743538, 57.6904807641], [11.9951743538, 57.6924910223]]
       },
       "properties": {
-        "dbg_lines": "Öresund,63,61",
+        "dbg_lines": "63,61",
         "from": "0x56158fcb7500",
         "id": "0x56158fc76b70",
         "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fcb76d0",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
           {
             "color": "",
             "id": "0x562e25f7d420",
@@ -24074,26 +22902,6 @@
             "label": "63"
           }],
         "to": "0x56158fcdde80"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9951743538, 57.6924910223], [11.9914131916, 57.6924910223]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund",
-        "from": "0x56158fcb76d0",
-        "id": "0x56158fc1eef0",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fc40750",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fc40750"
       }
     }, 
     {
@@ -24205,30 +23013,6 @@
             "label": "90"
           }],
         "to": "0x56158fc320e0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0139801650, 57.7226315149], [12.0102190028, 57.7226315149]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg",
-        "from": "0x56158fcb8930",
-        "id": "0x56158fcd71f0",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc6d1b0"
       }
     }, 
     {
@@ -25878,78 +24662,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0026966783, 57.7000284976], [12.0026966783, 57.7035454493]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund,Tåg",
-        "from": "0x56158fd28400",
-        "id": "0x56158fd287f0",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fd28680"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0026966783, 57.7035454493], [12.0026966783, 57.7070620596]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund,Tåg",
-        "from": "0x56158fd28680",
-        "id": "0x56158fd28a50",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fd288e0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0026966783, 57.7070620596], [12.0026966783, 57.7105783284]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund,Tåg",
-        "from": "0x56158fd288e0",
-        "id": "0x56158fd28c50",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fd2bea0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[11.9870920700, 57.7303657795], [11.9872477875, 57.7304489176], [11.9873567284, 57.7305072933], [11.9874440948, 57.7305554213], [11.9875122676, 57.7305958438], [11.9875636273, 57.7306311029], [11.9876005546, 57.7306637407], [11.9876254303, 57.7306962992], [11.9876406349, 57.7307313206], [11.9876485491, 57.7307713469], [11.9876515537, 57.7308189203], [11.9876520293, 57.7308765826], [11.9876520293, 57.7308805670], [11.9876520293, 57.7326727713]]
       },
       "properties": {
@@ -26031,30 +24743,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0026966783, 57.7105783284], [12.0026966783, 57.7166054233]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund,Tåg",
-        "from": "0x56158fd2bea0",
-        "id": "0x56158fc07b70",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc181f0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0026966783, 57.7105783284], [12.0064578405, 57.7105783284]]
       },
       "properties": {
@@ -26093,30 +24781,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0026966783, 57.6965112043], [12.0026966783, 57.6844493200]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Öresund",
-        "from": "0x56158fd2c150",
-        "id": "0x56158fd27d80",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fcb6680"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0026966783, 57.6965112043], [12.0064578405, 57.6965112043]]
       },
       "properties": {
@@ -26130,30 +24794,6 @@
             "label": "18"
           }],
         "to": "0x56158fc0b4f0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0026966783, 57.6965112043], [12.0026966783, 57.7000284976]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Öresund",
-        "from": "0x56158fd2c150",
-        "id": "0x56158fd28570",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fd28400"
       }
     }, 
     {
@@ -27378,25 +26018,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[12.0064578405, 57.6562893056], [12.0064578405, 57.6743946823]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg",
-        "from": "0x56158fd30b60",
-        "id": "0x56158e7bc730",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f21c70",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc3f160"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[12.0515917873, 57.7266483518], [12.0478306251, 57.7286566031]]
       },
       "properties": {
@@ -27576,26 +26197,6 @@
             "label": "62"
           }],
         "to": "0x56158fdc09d0"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[12.0026966783, 57.6764058330], [11.9993397579, 57.6782007351], [11.9992515711, 57.6782478863], [11.9991760035, 57.6782882902], [11.9991107027, 57.6783232048], [11.9990533159, 57.6783538879], [11.9990014906, 57.6783815974], [11.9989528742, 57.6784075912], [11.9989051140, 57.6784331271], [11.9988558575, 57.6784594631], [11.9986755838, 57.6785558500], [11.9985968158, 57.6785979647], [11.9955785957, 57.6802116746], [11.9954696548, 57.6802701313], [11.9953822883, 57.6803183262], [11.9953141156, 57.6803588048], [11.9952627559, 57.6803941128], [11.9952258285, 57.6804267959], [11.9952009529, 57.6804593996], [11.9951857483, 57.6804944697], [11.9951778340, 57.6805345516], [11.9951748295, 57.6805821909], [11.9951743539, 57.6806399333], [11.9951743538, 57.6806439232], [11.9951743538, 57.6904807641]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund",
-        "from": "0x56158fd31af0",
-        "id": "0x56158fba0900",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fcb7500",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fcb7500"
       }
     }, 
     {
@@ -28701,35 +27302,6 @@
             "label": "44"
           }],
         "to": "0x56158fc97a90"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9951743538, 57.7672007722], [11.9951743538, 57.7587669989]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg",
-        "from": "0x56158fdb4590",
-        "id": "0x56158fdb4070",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f2f860",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fbf7cd0"
       }
     }, 
     {
@@ -30617,26 +29189,6 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[11.9914131916, 57.6945011691], [11.9914131916, 57.6985211280]]
-      },
-      "properties": {
-        "dbg_lines": "Öresund",
-        "from": "0x56158fdc26f0",
-        "id": "0x56158fcd9650",
-        "lines": [
-          {
-            "color": "",
-            "direction": "0x56158fb9b800",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
-          }],
-        "to": "0x56158fb9b800"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
         "coordinates": [[11.9462792448, 57.7105783284], [11.9425180825, 57.7125874715]]
       },
       "properties": {
@@ -30718,7 +29270,7 @@
         "coordinates": [[11.9838908671, 57.7125874715], [11.9838908671, 57.7145965032]]
       },
       "properties": {
-        "dbg_lines": "21,17,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg",
+        "dbg_lines": "21,17",
         "from": "0x56158fdc3130",
         "id": "0x56158fcd6790",
         "lines": [
@@ -30731,38 +29283,6 @@
             "color": "",
             "id": "0x562e25f32140",
             "label": "17"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "direction": "0x56158fdc3870",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "direction": "0x56158fdc3870",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
           }],
         "to": "0x56158fdc3870"
       }
@@ -30774,7 +29294,7 @@
         "coordinates": [[11.9838908671, 57.7125874715], [11.9838908671, 57.7105783284]]
       },
       "properties": {
-        "dbg_lines": "17,21,Öresund",
+        "dbg_lines": "17,21",
         "from": "0x56158fdc3130",
         "id": "0x56158fbe5c70",
         "lines": [
@@ -30787,47 +29307,8 @@
             "color": "",
             "id": "0x562e25f51d80",
             "label": "21"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25fa6760",
-            "label": "Öresund"
           }],
         "to": "0x56158fa26c40"
-      }
-    }, 
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[11.9838908671, 57.7145965032], [11.9801297049, 57.7145965032]]
-      },
-      "properties": {
-        "dbg_lines": "Tåg,Tåg,Tåg,Tåg",
-        "from": "0x56158fdc3870",
-        "id": "0x56158fc1d620",
-        "lines": [
-          {
-            "color": "",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }],
-        "to": "0x56158fc3fe40"
       }
     }, 
     {
@@ -30837,7 +29318,7 @@
         "coordinates": [[11.9838908671, 57.7145965032], [11.9876520293, 57.7145965032]]
       },
       "properties": {
-        "dbg_lines": "21,17,Tåg,Tåg,Tåg,Tåg,Tåg,Tåg",
+        "dbg_lines": "21,17",
         "from": "0x56158fdc3870",
         "id": "0x56158fc1d720",
         "lines": [
@@ -30850,38 +29331,6 @@
             "color": "",
             "id": "0x562e25f32140",
             "label": "17"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f35ba0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f23470",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f345e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "direction": "0x56158fc40280",
-            "id": "0x562e25f27ed0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "id": "0x562e25f351e0",
-            "label": "Tåg"
-          }, 
-          {
-            "color": "",
-            "direction": "0x56158fc40280",
-            "id": "0x562e25f339c0",
-            "label": "Tåg"
           }],
         "to": "0x56158fc40280"
       }

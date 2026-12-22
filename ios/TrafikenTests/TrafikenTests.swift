@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Trafiken
 
@@ -8,7 +9,7 @@ final class TrafikenTests: XCTestCase {
          "linjer":[{"namn":"5","farg":"#992233","text":"#ffffff"}],
          "namn":["Brunnsparken","Korsvägen"],"stationer":[[0,0,0],[1,40,40]],
          "hopp":[[0,0,40,40]],"turer":[[0,1,10000,[0],[0,1],[0,0,600,0]]],
-         "omraden":[["goteborg","Göteborg"],["goteborg-buss","Göteborg, bussar och båtar"],["boras","Borås"]]}
+         "omraden":[["goteborg","Göteborg"],["goteborg-buss","Göteborg, buss och båt"],["tag","Tåg i Västra Götaland"],["boras","Borås"]]}
         """.utf8)
         return Dag(try JSONDecoder().decode(DagJSON.self, from: data), omrade: "goteborg")
     }
@@ -18,7 +19,7 @@ final class TrafikenTests: XCTestCase {
         for q in [" Göteborg C ", "gbg c", "centralstationen", "goteborg central"] {
             let traff = try XCTUnwrap(KartSok.sok(q, dag: karta).first)
             XCTAssertEqual(traff.namn, "Göteborg Central")
-            XCTAssertEqual(traff.omrade.nyckel, "goteborg-buss")
+            XCTAssertEqual(traff.omrade.nyckel, "tag")
         }
     }
 
@@ -56,13 +57,13 @@ final class TrafikenTests: XCTestCase {
          "namn":["A","B","C","D","Göteborg Central"],
          "stationer":[[0,0,0],[4,40,40]],
          "hopp":[[0,0,40,40]],"turer":[[0,4,10000,[0],[0,4],[0,0,600,0]]],
-         "omraden":[["goteborg","Göteborg"],["goteborg-buss","Göteborg, bussar och båtar"]]}
+         "omraden":[["goteborg","Göteborg"],["goteborg-buss","Göteborg, buss och båt"]]}
         """.utf8)
         let storDag = Dag(try JSONDecoder().decode(DagJSON.self, from: storData), omrade: "goteborg-buss")
         let litenDag = try dag()
 
         XCTAssertEqual(OmradeVal(nyckel: "goteborg", namn: "Göteborg").visningsnamn, "Göteborg · Spårvagnar")
-        XCTAssertEqual(OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, bussar och båtar").visningsnamn, "Göteborg · Buss, båt & tåg")
+        XCTAssertEqual(OmradeVal(nyckel: "goteborg-buss", namn: "Göteborg, buss och båt").visningsnamn, "Göteborg · Buss & båt")
 
         let app = AppModell()
         app.omrade = "goteborg-buss"
@@ -72,6 +73,21 @@ final class TrafikenTests: XCTestCase {
         app.valjAvgang(avg, t: 10000)
         XCTAssertNil(app.vagnInfo("t999"))
         XCTAssertNil(app.lage(av: "t999", t: 10000))
+    }
+
+    func testTagetFoljsVidareMenAldrigSomBuss() {
+        func linje(_ namn: String, _ typ: Fordonstyp) -> Linje {
+            Linje(namn: namn, farg: .blue, text: .white, typ: typ, ljus: false, mork: false)
+        }
+        func foljer(_ namn: String, _ typ: Fordonstyp) -> Fortsattning {
+            Fortsattning(malOmrade: "molndal", ref: nil, linje: namn, typ: typ, mot: "", start: 0, folj: true)
+        }
+        XCTAssertTrue(foljer("82", .tag).stammer(med: linje("Tåg", .tag)))
+        XCTAssertTrue(foljer("Tåg", .tag).stammer(med: linje("82", .tag)))
+        XCTAssertFalse(foljer("82", .tag).stammer(med: linje("82", .buss)))
+        XCTAssertFalse(foljer("82", .tag).stammer(med: linje("83", .tag)))
+        XCTAssertTrue(foljer("82", .buss).stammer(med: linje("82", .buss)))
+        XCTAssertFalse(foljer("82", .buss).stammer(med: linje("Tåg", .tag)))
     }
 
     @MainActor func testUppgraderaTidtabellsValTillLive() throws {

@@ -12,18 +12,23 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 # Höjs när bygg_dag ändras, så att servern inte använder en gammal dagsfil.
-VERSION = 4
+VERSION = 5
 SPARVAGN = {"0"} | {str(t) for t in range(900, 907)}
 BUSS = {"3"} | {str(t) for t in range(700, 717)}
 TAG = {"2"} | {str(t) for t in range(100, 118)}
 BAT = {"4"} | {str(t) for t in range(1000, 1022)} | {"1200"}
-# Tågen heter "TÅG" i tidtabellen; tågbolaget skiljer dem åt.
+# Tåg utan nummer heter "TÅG" i tidtabellen; tågbolaget skiljer dem åt.
 TAGNAMN = {"Västtågen": "Tåg", "Öresundståg": "Öresund"}
 
 
-def linjenamn(route):
-    """Linjens namn på kartan: linjenumret, och för tåg tågbolaget."""
-    if route["route_type"] in TAG and route["route_short_name"] in ("", "TÅG"):
+def linjenamn(route, typer=TAG):
+    """Linjens namn på kartan: linjenumret, och för tåg utan nummer tågbolaget.
+
+    typer är slagen på kartan. Tågens nummer finns också bland bussarna (som
+    82), och linjerna skiljs åt på namnet. På en karta med fler slag än tåg
+    heter därför alla tåg efter tågbolaget.
+    """
+    if route["route_type"] in TAG and (route["route_short_name"] in ("", "TÅG") or not set(typer) <= TAG):
         return TAGNAMN.get(route.get("route_long_name", ""), "Tåg")
     # Färjorna heter "BÅT" och skiljs åt av sitt långa namn, som Hönöfärjan.
     if route["route_type"] in BAT and route["route_short_name"] in ("", "BÅT"):
@@ -94,8 +99,8 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     z = zipfile.ZipFile(zip_path)
     feed = next(_rader(z, "feed_info.txt"), {}) if "feed_info.txt" in z.namelist() else {}
     routes = {r["route_id"]: r for r in _rader(z, "routes.txt") if r["route_type"] in typer
-              and (bara is None or bara(linjenamn(r), fordonstyp(r["route_type"])))}
-    linje = {rid: linjenamn(r) for rid, r in routes.items()}
+              and (bara is None or bara(linjenamn(r, typer), fordonstyp(r["route_type"])))}
+    linje = {rid: linjenamn(r, typer) for rid, r in routes.items()}
     typ = {linje[rid]: fordonstyp(r["route_type"]) for rid, r in routes.items()}
     idag, igar = _tjanster(z, dag), _tjanster(z, dag - timedelta(days=1))
 
