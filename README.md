@@ -149,7 +149,8 @@ Ett anrop ger alla störningar i hela Västra Götaland. Det görs var femte min
 medan någon har en karta öppen. Servern delar upp dem på områdena efter
 Västtrafiks nummer på linjer och hållplatser, som är desamma i tidtabellen, så
 att linje 1 i en stad inte blandas ihop med linje 1 i en annan. Bara det som
-gäller just nu visas, och inte det Västtrafik märker som `slight`.
+gäller just nu visas. Det mesta märker Västtrafik som `slight`, även indragna
+linjer, så det visas också, men sist i listan.
 `/api/live` har en summa (`storningar`) som ändras när listan gör det, och
 först då hämtas `/api/storningar?omrade=`.
 

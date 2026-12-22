@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 # Höjs när bygg_dag ändras, så att servern inte använder en gammal dagsfil.
-VERSION = 6
+VERSION = 7
 SPARVAGN = {"0"} | {str(t) for t in range(900, 907)}
 BUSS = {"3"} | {str(t) for t in range(700, 717)}
 TAG = {"2"} | {str(t) for t in range(100, 118)}
@@ -88,8 +88,9 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     Med ruta (syd, väst, nord, öst) tas bara turer som stannar inom rutan, även
     de som bara stannar en gång där (tåg och expressbussar), så att de syns på
     avgångstavlan. Turen behåller alla sina hållplatser, så att slutstationen
-    syns, men "inne" säger vilka som ligger inom rutan. bara(linjenamn, typ)
-    väljer linjer, när området inte ska ha alla av sina slag.
+    syns, men "inne" säger vilka som ligger inom rutan. bara(linjenamn, typ, om)
+    väljer linjer, när området inte ska ha alla av sina slag. om är tidtabellens
+    beskrivning av linjen, som "Ersätter Västtågen".
 
     Returnerar {"dag", "version", "turer", "former", "stationer", "typer", "vilande", "linje_id",
     "hpl_id"} där varje tur är
@@ -102,7 +103,7 @@ def bygg_dag(zip_path, dag, typer=SPARVAGN, ruta=None, bara=None):
     z = zipfile.ZipFile(zip_path)
     feed = next(_rader(z, "feed_info.txt"), {}) if "feed_info.txt" in z.namelist() else {}
     routes = {r["route_id"]: r for r in _rader(z, "routes.txt") if r["route_type"] in typer
-              and (bara is None or bara(linjenamn(r, typer), fordonstyp(r["route_type"])))}
+              and (bara is None or bara(linjenamn(r, typer), fordonstyp(r["route_type"]), r.get("route_desc", "")))}
     linje = {rid: linjenamn(r, typer) for rid, r in routes.items()}
     typ = {linje[rid]: fordonstyp(r["route_type"]) for rid, r in routes.items()}
     idag, igar = _tjanster(z, dag), _tjanster(z, dag - timedelta(days=1))

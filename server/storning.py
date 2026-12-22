@@ -7,8 +7,9 @@ hållplats där. Det avgörs av Västtrafiks nummer på linjer (9011…) och
 hållplatser (9021…), som är desamma i tidtabellen. Linje 1 finns i flera
 städer, så namnet räcker inte.
 
-Sidan och appen får bara det som gäller just nu, och inte det Västtrafik
-kallar "slight" (en hållplats flyttad några meter).
+Sidan och appen får bara det som gäller just nu. Det mesta kallar Västtrafik
+"slight", även indragna linjer och tåg som ersätts med buss, så allvaret säger
+bara i vilken ordning de visas och hur de märks ut.
 
 Nyckeln måste ha tillgång till Störning v1 i Västtrafiks utvecklarportal. Utan
 den svarar Västtrafik 403, och då visas inga störningar.
@@ -28,7 +29,8 @@ NEKAD_S = 600          # paus när nyckeln saknar tillgång
 MAX_KARTA = 8          # gäller störningen fler hållplatser än så är det linjen som märks ut
 MAX_LISTA = 60
 TILLS_VIDARE_S = 365 * 86400
-ALLVAR = {"severe": "stor", "normal": "vanlig"}
+ALLVAR = {"severe": "stor", "normal": "vanlig", "slight": "liten"}
+ORDNING = {"stor": 0, "vanlig": 1, "liten": 2}
 NEKAD = "nyckeln saknar tillgång: lägg till API:et Störning v1 i Västtrafiks utvecklarportal"
 
 
@@ -78,7 +80,14 @@ def forenkla(s, linjer, hallplatser, tag, nu):
         return None
     if not vara and not hpl:
         return None
+    # Hållplatser på en annan del av linjen, utanför kartan. Ett stort stopp där
+    # märks även här, men inte en hållplats som har flyttats.
+    if stationer and not hpl and s["severity"] != "severe":
+        return None
     rubrik, text = _text(s.get("title")), _text(s.get("description"))
+    # För småsaker som en flyttad hållplats räknar Västtrafik ofta upp grannarna
+    # också. Då märks bara de som nämns i rubriken ut på kartan.
+    namnda = [h for h in hpl if re.search(rf"(?<!\w){re.escape(h)}(?!\w)", rubrik, re.I)] if s["severity"] == "slight" else []
     slut = _sek(s.get("endTime"))
     return {
         "id": str(s.get("situationNumber") or rubrik), "allvar": ALLVAR[s["severity"]],
@@ -86,7 +95,7 @@ def forenkla(s, linjer, hallplatser, tag, nu):
         "fran": _sek(s.get("startTime")), "till": slut if slut and slut - nu < TILLS_VIDARE_S else None,
         "linjer": _unika(linjer[str(l["gid"])] for l in vara), "hpl": hpl,
         # Hållplatserna som märks ut på kartan.
-        "karta": hpl if len(hpl) <= MAX_KARTA else [],
+        "karta": namnda or (hpl if len(hpl) <= MAX_KARTA else []),
     }
 
 
@@ -133,5 +142,5 @@ class Storningar:
         if nu - self.hamtad > GAMMAL_S:
             return []
         lista = [f for s in self.alla if galler(s, nu) and (f := forenkla(s, linjer, hallplatser, tag, nu))]
-        lista.sort(key=lambda f: (f["allvar"] != "stor", -(f["fran"] or 0), f["id"]))
+        lista.sort(key=lambda f: (ORDNING[f["allvar"]], -(f["fran"] or 0), f["id"]))
         return lista[:MAX_LISTA]

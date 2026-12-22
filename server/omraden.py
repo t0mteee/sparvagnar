@@ -3,7 +3,7 @@
 ruta (syd, väst, nord, öst) avgränsar området; turer som går ut ur den
 ritas bara inom den. Utan ruta tas linjerna med i sin helhet. positioner är
 rutorna Västtrafiks positioner hämtas för; ett anrop ger högst 200 fordon, och
-får en ruta fler delas den (realtid.py). bara(linjenamn, typ) väljer linjer
+får en ruta fler delas den (realtid.py). bara(linjenamn, typ, om) väljer linjer
 när området inte ska ha alla av sina slag. Rutorna följer ungefär kommunerna.
 
 Ordningen är ordningen i menyn på sidan och i appen.
@@ -16,14 +16,16 @@ BUSS_TAG = tidtabell.BUSS | tidtabell.TAG
 BUSS_BAT = tidtabell.BUSS | tidtabell.BAT
 
 
-def stadsbuss(namn, typ):
+def stadsbuss(namn, typ, om=""):
     """Göteborgs egna bussar (16–99) och båtarna. Regionbussarna med tre
     siffror och X-linjerna hör till grannkommunerna, och E-linjerna (som 4E)
-    ersätter spårvagnar bara en tid."""
-    return typ != "buss" or bool(re.fullmatch(r"\d+", namn)) and 16 <= int(namn) <= 99
+    ersätter spårvagnar bara en tid. Bussen som ersätter Västtåget 86 heter
+    också 86 och skulle annars ritas som stadsbussen 86."""
+    return typ != "buss" or (bool(re.fullmatch(r"\d+", namn)) and 16 <= int(namn) <= 99
+                             and not om.startswith("Ersätter"))
 
 
-def inte_skolbuss(namn, typ):
+def inte_skolbuss(namn, typ, om=""):
     """Linjerna 900–999 kör till och från skolor, bara skoldagar."""
     return typ != "buss" or not re.fullmatch(r"9\d\d", namn)
 

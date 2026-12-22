@@ -53,7 +53,7 @@ def skriv(f, rad_lista):
 
 routes = {r["route_id"]: dict(r, route_short_name=tidtabell.linjenamn(r, typer))
           for r in rader("routes.txt") if r["route_type"] in typer
-          and (bara is None or bara(tidtabell.linjenamn(r, typer), tidtabell.fordonstyp(r["route_type"])))}
+          and (bara is None or bara(tidtabell.linjenamn(r, typer), tidtabell.fordonstyp(r["route_type"]), r.get("route_desc", "")))}
 stopp = {r["stop_id"]: r for r in rader("stops.txt")}
 
 
