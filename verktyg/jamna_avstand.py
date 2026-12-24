@@ -8,6 +8,10 @@ och en ut till jämna avstånd längs sträckan mellan de två närmaste korsnin
 eller ändhållplatserna. Linjernas form ändras inte, bara var på dem hållplatserna
 sitter; kanterna delas om vid de nya lägena. Stumpar där en linje slutar utan
 hållplats, som en vändslinga bakom slutstationen, tas bort.
+
+LOOM gissar också var en linje inte får svänga. Ibland gissar den fel, så att en
+linje med en väg in och en ut inte får gå rakt igenom en nod och ritas avbruten
+där. Sådana förbud tas bort.
 """
 import json
 import math
@@ -79,6 +83,12 @@ while los := losa_andar():
             if not vid[n] and not noder[n]["properties"].get("station_label"):
                 graf["features"].remove(noder.pop(n))
                 del vid[n]
+
+
+for n, f in noder.items():
+    if forbud := f["properties"].get("excluded_conn"):
+        antal = Counter(l["id"] for k in vid[n] for l in k["properties"]["lines"])
+        f["properties"]["excluded_conn"] = [c for c in forbud if antal[c["line"]] != 2]
 
 
 def linjer(k):

@@ -105,6 +105,9 @@ class Omrade:
         rutor = [conf["ruta"]] if conf.get("ruta") else conf["positioner"]
         self.ruta = (min(r[0] for r in rutor), min(r[1] for r in rutor),
                      max(r[2] for r in rutor), max(r[3] for r in rutor))
+        # Kommunkartornas rutor går in i varandra. hemma är den del där "Där jag är"
+        # ska leda till just den här kartan.
+        self.hemma = conf.get("hemma") or self.ruta
         self.slag = {tidtabell.fordonstyp(t) for t in conf["typer"]}
         self.dag = None          # intern dagsdata
         self.linjer = {}         # dagens linjer med färger, efter namn
@@ -124,7 +127,10 @@ LISTA = [[k, o.conf["namn"]] for k, o in OMR.items()]
 # Kartorna som går över många kommuner. "Där jag är" ska leda till kommunens egen
 # karta, så appen får inte deras rutor, och de kommer sist i /api/hitta.
 VIDA = {"tag", "goteborg-express"}
-RUTOR = {k: list(o.ruta) for k, o in OMR.items() if k not in VIDA}
+RUTOR = {k: list(o.hemma) for k, o in OMR.items() if k not in VIDA}
+# En expressbuss som inte är ritad på en karta får färgen från sin egen karta.
+FASTA_FARGER = ({l["namn"]: l["farg"] for l in OMR["goteborg-express"].layout["linjer"]}
+                if "goteborg-express" in OMR else {})
 
 
 def logg(*a):
@@ -256,7 +262,8 @@ def satt_dag(omr, idag):
     if aktuell == idag.isoformat():
         return
     d = dagens_turer(omr, idag)
-    k = dict(tidtabell.klientdata(d, omr.layout), layout=omr.version, omrade=omr.nyckel, omraden=LISTA, omradeRutor=RUTOR)
+    k = dict(tidtabell.klientdata(d, omr.layout, FASTA_FARGER), layout=omr.version, omrade=omr.nyckel,
+             omraden=LISTA, omradeRutor=RUTOR)
     # Realtiden pekar ut turerna med deras nummer i listan. Numret på dagen säger
     # vilken lista det är, så att sidan märker om den har en annan.
     summa = hashlib.sha1(json.dumps(k, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:10]
@@ -491,9 +498,9 @@ def hitta_omraden(fraga):
             return 400, {"fel": "Fel på platsen."}
         traffar = []
         for idx, (k, o) in enumerate(OMR.items()):
-            avst = _avstand_ruta(lat, lon, o.ruta)
+            avst = _avstand_ruta(lat, lon, o.hemma)
             if avst <= 15000:
-                mitt_lat, mitt_lon = (o.ruta[0] + o.ruta[2]) / 2, (o.ruta[1] + o.ruta[3]) / 2
+                mitt_lat, mitt_lon = (o.hemma[0] + o.hemma[2]) / 2, (o.hemma[1] + o.hemma[3]) / 2
                 mitt = math.dist(tidtabell.meter(lat, lon), tidtabell.meter(mitt_lat, mitt_lon))
                 traffar.append((1 if k in VIDA else 0, round(avst), 0 if avst == 0 and k == STANDARD else 1, round(mitt), idx, k, o.conf["namn"]))
         traffar.sort()

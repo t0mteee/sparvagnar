@@ -245,18 +245,18 @@ rutan ritas bara inom den.
 | Nyckel | Område | Fordon | Styrka | Bytespunkter |
 | --- | --- | --- | --- | --- |
 | `goteborg` | Göteborg | spårvagnar | 0.55 | se ovan |
-| `goteborg-buss` | Göteborg, buss och båt | bussar 16–99, båtar | 0.55 | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
+| `goteborg-buss` | Göteborg, buss och båt | bussar 16–99, båtar | 0.55, `topo -d 90` | Frölunda Torg, Hjalmar Brantingsplatsen, Angered Centrum, Marklandsgatan, Korsvägen, Brunnsparken, Nils Ericson Terminalen |
 | `goteborg-express` | Göteborg, expressbussar | bussar X1–X90, flygbussen | 0.55 (57.7071 11.9689), `topo -d 120` | Nils Ericson Terminalen, Korsvägen, Hjalmar Brantingsplatsen, Frölunda Torg, Svingeln |
 | `tag` | Tåg i Västra Götaland | tåg | inte antecknad | Göteborg Central, Mölndal station, Kungsbacka station, Alingsås station, Borås central, Herrljunga station, Falköping resecentrum, Skövde resecentrum (tåg), Trollhättan resecentrum, Öxnered station, Uddevalla central |
 | `kungsbacka` | Kungsbacka | bussar och tåg | 0.6 | Kungsbacka station |
 | `molndal` | Mölndal och Härryda | bussar och tåg | 0.6 | Mölndals bro, Mölnlycke resecentrum |
-| `partille` | Partille | bussar och tåg | 0.6 | Partille centrum |
+| `partille` | Partille | bussar och tåg | 0.6, `topo -d 140` | Partille centrum |
 | `lerum` | Lerum | bussar och tåg | 0.6 | Lerum station, Floda station, Gråbo busstation |
 | `kungalv` | Kungälv | bussar och tåg | 0.6 | Kungälv resecentrum, Ytterby station |
 | `alingsas` | Alingsås | bussar och tåg | 0.6 | Alingsås station, Lendahlsgatan |
 | `boras` | Borås | bussar och tåg | 0.45, `topo -d 150` | Borås resecentrum, Södra Älvsborgs sjukhus |
 | `trollhattan` | Trollhättan och Vänersborg | bussar och tåg | 0.7 | Trollhättan resecentrum, Vänersborg resecentrum, NÄL |
-| `uddevalla` | Uddevalla | bussar och tåg | 0.6 | Kampenhof, Uddevalla central |
+| `uddevalla` | Uddevalla | bussar och tåg | 0.6, `topo -d 50` | Kampenhof, Uddevalla central |
 | `lidkoping` | Lidköping | bussar och tåg | 0.6 | Nya stadens torg, Lidköping resecentrum |
 | `skovde` | Skövde | bussar och tåg | 0.6 | Skövde resecentrum |
 
@@ -279,6 +279,22 @@ en hållplats på en annan karta har hållplatsens kort en knapp dit:
 Västtrafiks nummer och inte bara namnet. Adressen
 `?omrade=<omr>&hallplats=<namn>` öppnar en karta med hållplatsen vald. X5 är
 ritad som den går från den 11 januari 2027.
+
+Kartorna är ritade efter tidtabellen i oktober 2026, utom Alingsås, Partille,
+Trollhättan, Uddevalla och Göteborgs bussar, båtar och expressbussar, som är
+ritade efter den från den 11 januari 2027. Vid ett tidtabellsbyte, oftast i december och juni,
+kan nya hållplatser saknas på kartan; då syns fordonet inte på den sträckan.
+Bygg om kartan, och ge `farga_linjer.py` den gamla `farger.json` som andra
+argument så att linjerna behåller sina färger. Titta på resultatet innan det
+checkas in: `topo -d` och styrkan kan behöva ändras. Kör sedan
+`python3 ios/bygg_sokindex.py`.
+
+En linje som inte är ritad på kartan, som en regionbuss som bara passerar, får
+ändå en egen färg (`server/farger.py`): expressbussarna samma som på sin egen
+karta, andra en färg efter linjens namn, samma varje dag.
+
+Rutorna för grannkommuner går in i varandra. "Där jag är" går efter `hemma` i
+`server/omraden.py` där den finns, så att var plats hör till en karta.
 
 Tågen har linjenummer som också finns bland bussarna (som 82), och linjerna
 skiljs åt på namnet. Bara tågkartan visar därför numren. På kartor med både
@@ -305,13 +321,16 @@ centrum får färre små korsningar; längre avstånd slår ihop riktiga
 hållplatser. `forstora_centrum.py` förstorar centrum och krymper förorterna
 innan kartan görs schematisk, som på en klassisk linjekarta.
 `jamna_avstand.py` sprider ut hållplatserna jämnt mellan korsningarna och tar
-bort stumpar där en linje slutar utan hållplats, som en vändslinga. De andra
-kartorna byggdes innan den gjorde det; bygg inte om dem utan att titta efter.
+bort stumpar där en linje slutar utan hållplats, som en vändslinga. Den tar
+också bort LOOM:s felaktiga svängförbud, som annars ritar en linje avbruten i
+en nod den kör rakt igenom. Kartorna från oktober byggdes innan den gjorde det;
+bygg inte om dem utan att titta efter.
 
 `bygg_layout.py` ritar linjerna med transitmap och lägger sedan till det som
 gör den till en linjekarta: en vit prick på varje linje som stannar, ihopbunden
 tvärs över knippet; en vit cirkel vid de stora bytespunkterna, eller en kapsel
-när bytespunkten ligger i flera noder (som Kungsbacka station); och alla
+när bytespunkten ligger i flera noder (som Kungsbacka station), aldrig över en
+annan hållplats; och alla
 hållplatsnamn, utplacerade så att de inte krockar med linjer eller varandra.
 Varje linjebit och hållplats i kartan märks dessutom med sträckorna och namnet
 den hör till, så att sidan kan tona ner det som ingen vagn kör idag, till

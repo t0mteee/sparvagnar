@@ -23,10 +23,6 @@
   "backgroundColor": "#ffe119",
   "foregroundColor": "#0b1016"
  },
- "503": {
-  "backgroundColor": "#800000",
-  "foregroundColor": "#ffffff"
- },
  "510": {
   "backgroundColor": "#f58231",
   "foregroundColor": "#0b1016"
@@ -109,6 +105,10 @@
  },
  "X5": {
   "backgroundColor": "#4363d8",
+  "foregroundColor": "#ffffff"
+ },
+ "X8": {
+  "backgroundColor": "#800000",
   "foregroundColor": "#ffffff"
  }
 }

@@ -6,7 +6,9 @@ rutorna Västtrafiks positioner hämtas för; ett anrop ger högst 200 fordon, o
 får en ruta fler delas den (realtid.py). bara(linjenamn, typ, om) väljer linjer
 när området inte ska ha alla av sina slag; fordon på andra linjer visas inte
 heller. egna_linjer hämtar bara positionerna för linjerna i tidtabellen, när
-de är få i en stor ruta. Rutorna följer ungefär kommunerna.
+de är få i en stor ruta. Rutorna följer ungefär kommunerna och går in i varandra
+i kanterna. hemma är en snävare ruta för "Där jag är", där två kartor annars
+delar på samma plats.
 
 Ordningen är ordningen i menyn på sidan och i appen.
 """
@@ -76,8 +78,8 @@ OMRADEN = {
                 positioner=[(57.25, 11.20, 58.10, 14.30), (58.10, 11.20, 59.10, 14.30)]),
     "kungsbacka": omrade("Kungsbacka", "layout/kungsbacka", (57.29, 11.85, 57.56, 12.42), bara=None),
     "molndal": omrade("Mölndal och Härryda", "layout/molndal", (57.56, 11.95, 57.68, 12.20)),
-    "partille": omrade("Partille", "layout/partille", (57.71, 12.05, 57.78, 12.25)),
-    "lerum": omrade("Lerum", "layout/lerum", (57.70, 12.15, 57.90, 12.55)),
+    "partille": omrade("Partille", "layout/partille", (57.71, 12.05, 57.78, 12.25), hemma=(57.71, 12.05, 57.78, 12.22)),
+    "lerum": omrade("Lerum", "layout/lerum", (57.70, 12.15, 57.90, 12.55), hemma=(57.70, 12.22, 57.90, 12.55)),
     "kungalv": omrade("Kungälv", "layout/kungalv", (57.83, 11.70, 58.02, 12.15)),
     "alingsas": omrade("Alingsås", "layout/alingsas", (57.85, 12.35, 58.05, 12.75)),
     "boras": omrade("Borås", "layout/boras", (57.55, 12.65, 57.85, 13.25)),

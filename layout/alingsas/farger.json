@@ -11,10 +11,6 @@
   "backgroundColor": "#9a6324",
   "foregroundColor": "#ffffff"
  },
- "22": {
-  "backgroundColor": "#469990",
-  "foregroundColor": "#ffffff"
- },
  "3": {
   "backgroundColor": "#bfef45",
   "foregroundColor": "#0b1016"
@@ -51,6 +47,10 @@
   "backgroundColor": "#f032e6",
   "foregroundColor": "#ffffff"
  },
+ "559": {
+  "backgroundColor": "#469990",
+  "foregroundColor": "#ffffff"
+ },
  "560": {
   "backgroundColor": "#ffe119",
   "foregroundColor": "#0b1016"
@@ -81,6 +81,10 @@
  },
  "588": {
   "backgroundColor": "#808000",
+  "foregroundColor": "#ffffff"
+ },
+ "73": {
+  "backgroundColor": "#911eb4",
   "foregroundColor": "#ffffff"
  },
  "GRÅS": {

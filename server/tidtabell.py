@@ -12,6 +12,8 @@ import zipfile
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
+import farger
+
 # Höjs när bygg_dag ändras, så att servern inte använder en gammal dagsfil.
 VERSION = 8
 SPARVAGN = {"0"} | {str(t) for t in range(900, 907)}
@@ -281,13 +283,12 @@ class Omvagar:
         return [v for i, p in enumerate(punkter) if i == 0 or p != punkter[i - 1] for v in p]
 
 
-def klientdata(dag, layout):
+def klientdata(dag, layout, fasta=None):
     """Det sidan behöver: linjer, namn, vägar längs kartan och turerna med tider.
 
     Turernas ordning är densamma som i dag["turer"], så realtiden kan peka ut en
-    tur med dess index.
+    tur med dess index. fasta är färger åt linjer som inte är ritade på kartan.
     """
-    farger = {l["namn"]: l for l in layout["linjer"]}
     linjer = sorted({t["linje"] for t in dag["turer"]}, key=lambda s: (not s.isdigit(), s.zfill(3)))
     pos = defaultdict(list)
     for n, x, y in layout["stationer"]:
@@ -324,16 +325,17 @@ def klientdata(dag, layout):
                       [hopp_for(t["linje"], a[0], b[0]) if i and j else -1
                        for a, b, i, j in zip(st, st[1:], inne, inne[1:])],
                       [namn_idx[s[0]] for s in st], tider])
+    farg = farger.for_linjer(linjer + dag.get("vilande", []), layout, fasta)
+
+    def linje(l):
+        return {"namn": l, "farg": farg[l][0], "text": farg[l][1], "typ": dag.get("typer", {}).get(l, "sparvagn")}
+
     return {
         "dag": dag["dag"], "version": dag["version"], "storlek": layout["storlek"],
         "linjebredd": layout.get("linjebredd", 4.4),
-        "linjer": [{"namn": l, "farg": farger.get(l, {}).get("farg", "#8a97a6"),
-                    "text": farger.get(l, {}).get("text", "#0b1016"),
-                    "typ": dag.get("typer", {}).get(l, "sparvagn")} for l in linjer],
+        "linjer": [linje(l) for l in linjer],
         # Linjer som kör andra dagar men inte idag. De syns gråa i linjeraden.
-        "vilande": [{"namn": l, "farg": farger.get(l, {}).get("farg", "#8a97a6"),
-                     "text": farger.get(l, {}).get("text", "#0b1016"),
-                     "typ": dag.get("typer", {}).get(l, "sparvagn")} for l in dag.get("vilande", [])],
+        "vilande": [linje(l) for l in dag.get("vilande", [])],
         "namn": namn,
         "stationer": [[namn_idx[n], x, y] for n, x, y in layout["stationer"]],
         "hopp": hopp,

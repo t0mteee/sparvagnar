@@ -1,6 +1,10 @@
 """Ger linjerna egna färger, när Västtrafiks färger inte skiljer dem åt.
 
   python3 verktyg/farga_linjer.py data/kungsbacka > layout/kungsbacka/farger.json
+  python3 verktyg/farga_linjer.py data/kungsbacka layout/kungsbacka/farger.json > nya.json
+
+Med de gamla färgerna som andra argument behåller linjerna sina, och bara nya
+linjer får en ny.
 
 Alla bussar i Kungsbacka är gula hos Västtrafik. Här får varje linje en färg
 ur en palett med lätt åtskilda färger, mörka nog att synas på den ljusa
@@ -15,9 +19,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-PALETT = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#f032e6", "#42d4f4", "#9a6324",
-          "#469990", "#ffe119", "#800000", "#bfef45", "#808000", "#e6a100"]
-TAG = {"Tåg": "#1f3a93", "Öresund": "#c2185b"}
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
+from farger import PALETT, TAG, text
 
 gtfs = Path(sys.argv[1])
 
@@ -41,16 +44,12 @@ for tur, st in per_tur.items():
 bredvid = {l: {m for m in hpl if m != l and strackor[l] & strackor[m]} for l in hpl}
 mots = {l: {m for m in hpl if m != l and hpl[l] & hpl[m]} for l in hpl}
 farg = dict(TAG)
-for l in sorted((l for l in hpl if l not in TAG), key=lambda l: (-len(bredvid[l]), -len(mots[l]), l.zfill(5))):
+if len(sys.argv) > 2:
+    farg |= {l: f["backgroundColor"] for l, f in json.load(open(sys.argv[2])).items() if l in hpl}
+for l in sorted((l for l in hpl if l not in farg), key=lambda l: (-len(bredvid[l]), -len(mots[l]), l.zfill(5))):
     fria = [f for f in PALETT if f not in {farg.get(m) for m in bredvid[l]}] or PALETT
     anvant = [farg.get(m) for m in mots[l]]
     farg[l] = min(fria, key=lambda f: (anvant.count(f), list(farg.values()).count(f)))
-
-
-def text(bg):
-    r, g, b = (int(bg[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    return "#0b1016" if 0.299 * r + 0.587 * g + 0.114 * b > 0.6 else "#ffffff"
-
 
 json.dump({l: {"backgroundColor": f, "foregroundColor": text(f)} for l, f in sorted(farg.items()) if l in hpl},
           sys.stdout, ensure_ascii=False, indent=1)

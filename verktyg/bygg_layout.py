@@ -318,22 +318,40 @@ inne_i = defaultdict(list)
 for p in inre:
     mitt_ = (sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p))
     inne_i[min(nodlage, key=lambda nid: math.dist(nodlage[nid], mitt_))].extend(p)
+def till_annan(namn_, p, q):
+    """Avståndet från sträckan p–q till närmaste hållplats med ett annat namn."""
+    def avstand(c):
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        t = max(0, min(1, ((c[0] - p[0]) * dx + (c[1] - p[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+        return math.dist(c, (p[0] + dx * t, p[1] + dy * t))
+    return min((avstand((n["x"], n["y"])) for n in nod_info.values() if n["namn"] != namn_), default=1e9)
+
 def radie_for(nid):
     n = nod_info[nid]
-    return max(n["halv"] + 2.5, max((math.dist(q, (n["x"], n["y"])) for q in inne_i[nid]), default=0) + LB * 0.7, 13)
+    ut_till = max((math.dist(q, (n["x"], n["y"])) for q in inne_i[nid]), default=0) + LB * 0.7
+    return min(ut_till, 1.6 * n["halv"])   # en enstaka lång sväng ska inte göra ringen jättestor
 
 # Ligger samma bytespunkt i flera noder nära varandra (som buss- och tågdelen av
 # en station) ritas den som en kapsel över dem alla i stället för en cirkel.
+# Varken cirkeln eller kapseln får täcka en annan hållplats: hellre en mindre
+# ring, där några linjer syns svänga utanför.
 kapsel = {}
 for k in knutar:
     n = nod_info[k]
-    n["radie"] = radie_for(k)
-    andra = [nid for nid, m in nod_info.items() if nid != k and m["namn"] == n["namn"]
-             and math.dist((m["x"], m["y"]), (n["x"], n["y"])) < 4 * n["radie"]]
-    if andra:
-        n["radie"] = max([n["radie"]] + [radie_for(nid) for nid in andra])
-        kapsel[k] = [(nod_info[nid]["x"], nod_info[nid]["y"]) for nid in andra]
-    print(f"  {n['namn']}: radie {n['radie']:.0f} (knippet {n['halv']:.0f}){', kapsel' if andra else ''}")
+    har = (n["x"], n["y"])
+    minst = max(n["halv"] + 2.5, 13)
+    n["radie"] = max(minst, min(radie_for(k), till_annan(n["namn"], har, har) - LB))
+    for nid, m_ in nod_info.items():
+        dar = (m_["x"], m_["y"])
+        if nid == k or m_["namn"] != n["namn"] or math.dist(har, dar) >= 4 * n["radie"]:
+            continue
+        rum = till_annan(n["namn"], har, dar) - LB
+        if rum >= minst:
+            kapsel.setdefault(k, {})[nid] = dar
+            n["radie"] = min(rum, max(n["radie"], m_["halv"] + 2.5, radie_for(nid)))
+    print(f"  {n['namn']}: radie {n['radie']:.0f} (knippet {n['halv']:.0f}){', kapsel' if k in kapsel else ''}")
+i_ring = knutar | {nid for v in kapsel.values() for nid in v}
+kapsel = {k: list(v.values()) for k, v in kapsel.items()}
 print(f"knutpunkter {len(knutar)}, saknas {sorted(KNUTAR - {nod_info[k]['namn'] for k in knutar})}")
 
 # Hållplatsmärken: en vit prick på varje linje som stannar, där linjen passerar
@@ -343,7 +361,7 @@ print(f"knutpunkter {len(knutar)}, saknas {sorted(KNUTAR - {nod_info[k]['namn'] 
 stannar = {k for k, n_ in stopp_per_linje.items() if n_ >= 0.03 * turer_per_linje[k[0]]}
 prickar, band, utan = [], [], []
 for nid, n in nod_info.items():
-    if n["namn"] in KNUTAR or "Vändslinga" in n["namn"]:
+    if nid in i_ring or "Vändslinga" in n["namn"]:
         continue
     egna = []
     for linje in sorted(n["linjer"]):
